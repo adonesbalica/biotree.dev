@@ -1,9 +1,11 @@
 'use client'
 
+import { useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 
+import { authClient } from '@/src/lib/auth-client'
 import {
   type UsernameFormValues,
   usernameSchema,
@@ -12,6 +14,7 @@ import { TextField } from './text-field'
 
 export default function ChooseUsername() {
   const router = useRouter()
+  const [notice, setNotice] = useState('')
   const {
     register,
     handleSubmit,
@@ -24,8 +27,21 @@ export default function ChooseUsername() {
     },
   })
 
-  const onSubmit = () => {
-    router.push('/')
+  const onSubmit = async ({ username }: UsernameFormValues) => {
+    setNotice('')
+
+    try {
+      const { error } = await authClient.updateUser({ username })
+
+      if (error) {
+        setNotice(error.message ?? 'Unable to save this username.')
+        return
+      }
+
+      router.push('/')
+    } catch {
+      setNotice('We could not save your username. Please try again.')
+    }
   }
 
   return (
@@ -64,7 +80,9 @@ export default function ChooseUsername() {
           className="space-y-5"
         >
           <TextField
-            {...register('username')}
+            {...register('username', {
+              onChange: () => setNotice(''),
+            })}
             label="Username"
             prefix="biotree.link/"
             type="text"
@@ -81,6 +99,11 @@ export default function ChooseUsername() {
           >
             {isSubmitting ? 'Checking…' : 'Continue'}
           </button>
+          {notice ? (
+            <p role="alert" className="text-center text-sm text-[#dc0000]">
+              {notice}
+            </p>
+          ) : null}
         </form>
       </section>
     </main>

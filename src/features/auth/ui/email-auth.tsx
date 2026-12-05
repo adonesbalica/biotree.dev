@@ -4,13 +4,18 @@ import { useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 
+import { authClient } from '@/src/lib/auth-client'
 import {
   registerSchema,
   type RegisterFormValues,
 } from '../model/register-schema'
 import { TextField } from './text-field'
+
+type FormNotice = {
+  message: string
+  isError: boolean
+}
 
 function GoogleMark() {
   return (
@@ -35,21 +40,9 @@ function GoogleMark() {
   )
 }
 
-function AppleMark() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      className="size-5 fill-current"
-    >
-      <path d="M16.37 12.48c.02 2.26 1.98 3.02 2 3.03-.02.05-.31 1.08-1.03 2.14-.62.92-1.27 1.84-2.29 1.86-1 .02-1.32-.6-2.47-.6-1.14 0-1.5.58-2.45.62-.98.04-1.73-.99-2.36-1.9-1.29-1.88-2.27-5.32-.95-7.64.65-1.15 1.82-1.88 3.09-1.9.97-.02 1.88.66 2.47.66.58 0 1.68-.81 2.83-.69.48.02 1.84.19 2.71 1.48-.07.04-1.62.95-1.6 2.94ZM14.51 5.88c.52-.63.87-1.5.78-2.38-.75.03-1.66.5-2.2 1.13-.48.56-.9 1.44-.79 2.29.84.07 1.69-.43 2.21-1.04Z" />
-    </svg>
-  )
-}
-
 export default function EmailAuth() {
-  const router = useRouter()
-  const [notice, setNotice] = useState('')
+  const [notice, setNotice] = useState<FormNotice | null>(null)
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false)
   const {
     register,
     handleSubmit,
@@ -62,16 +55,65 @@ export default function EmailAuth() {
     },
   })
 
-  const onSubmit = () => {
-    router.push('/auth')
+  const onSubmit = async ({ email }: RegisterFormValues) => {
+    setNotice(null)
+
+    try {
+      const { error } = await authClient.signIn.magicLink({
+        email,
+        callbackURL: '/auth',
+        newUserCallbackURL: '/auth',
+      })
+
+      if (error) {
+        setNotice({
+          message: error.message ?? 'Unable to send the sign-in link.',
+          isError: true,
+        })
+        return
+      }
+
+      setNotice({
+        message: `Check ${email} for your secure sign-in link.`,
+        isError: false,
+      })
+    } catch {
+      setNotice({
+        message: 'We could not send your sign-in link. Please try again.',
+        isError: true,
+      })
+    }
   }
 
-  const showPlaceholderNotice = () => {
-    setNotice('This sign-in option is not connected yet.')
+  const signInWithGoogle = async () => {
+    setNotice(null)
+    setIsGoogleLoading(true)
+
+    try {
+      const { error } = await authClient.signIn.social({
+        provider: 'google',
+        callbackURL: '/auth',
+      })
+
+      if (error) {
+        setNotice({
+          message:
+            error.message ?? 'Google sign-in is currently unavailable.',
+          isError: true,
+        })
+      }
+    } catch {
+      setNotice({
+        message: 'Google sign-in is currently unavailable.',
+        isError: true,
+      })
+    } finally {
+      setIsGoogleLoading(false)
+    }
   }
 
   const focusEmailInput = () => {
-    setNotice('')
+    setNotice(null)
     document.getElementById('email')?.focus()
   }
 
@@ -113,7 +155,7 @@ export default function EmailAuth() {
         >
           <TextField
             {...register('email', {
-              onChange: () => setNotice(''),
+              onChange: () => setNotice(null),
             })}
             label="Email"
             type="email"
@@ -125,7 +167,7 @@ export default function EmailAuth() {
             disabled={isSubmitting}
             className="mt-2 h-14 w-full rounded-full bg-[#141414] px-6 text-base font-semibold text-white transition-colors hover:bg-[#343430] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141414] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {isSubmitting ? 'Checking…' : 'Continue'}
+            {isSubmitting ? 'Sending…' : 'Send sign-in link'}
           </button>
         </form>
 
@@ -153,19 +195,12 @@ export default function EmailAuth() {
         <div className="space-y-3">
           <button
             type="button"
-            onClick={showPlaceholderNotice}
+            onClick={signInWithGoogle}
+            disabled={isGoogleLoading || isSubmitting}
             className="flex h-14 w-full items-center justify-center gap-3 rounded-full border border-[#04040324] bg-white px-6 text-base font-semibold transition-colors hover:bg-[#fbfaf9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141414]"
           >
             <GoogleMark />
-            Continue with Google
-          </button>
-          <button
-            type="button"
-            onClick={showPlaceholderNotice}
-            className="flex h-14 w-full items-center justify-center gap-3 rounded-full border border-[#04040324] bg-white px-6 text-base font-semibold transition-colors hover:bg-[#fbfaf9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141414]"
-          >
-            <AppleMark />
-            Continue with Apple
+            {isGoogleLoading ? 'Connecting…' : 'Continue with Google'}
           </button>
         </div>
 
@@ -183,9 +218,9 @@ export default function EmailAuth() {
         <p
           aria-live="polite"
           role="status"
-          className="mt-4 min-h-5 text-center text-sm text-[#355d3b]"
+          className={`mt-4 min-h-5 text-center text-sm ${notice?.isError ? 'text-[#dc0000]' : 'text-[#355d3b]'}`}
         >
-          {notice}
+          {notice?.message}
         </p>
       </section>
     </main>
