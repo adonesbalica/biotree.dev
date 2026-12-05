@@ -1,7 +1,8 @@
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { Pool } from 'pg'
 
-import * as schema from './auth-schema'
+import * as appSchema from './app-schema'
+import * as authSchema from './auth-schema'
 
 const connectionString = process.env.DATABASE_URL
 
@@ -24,4 +25,9 @@ if (process.env.NODE_ENV !== 'production') {
   globalForDatabase.pgPool = pool
 }
 
-export const db = drizzle(pool, { schema })
+export const db = drizzle(pool, {
+  schema: {
+    ...authSchema,
+    ...appSchema,
+  },
+})

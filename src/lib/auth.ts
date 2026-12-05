@@ -3,6 +3,7 @@ import { betterAuth } from 'better-auth'
 import { magicLink, username } from 'better-auth/plugins'
 import { Resend } from 'resend'
 
+import { isReservedUsername } from './auth-reserved-usernames'
 import { db } from './db'
 import * as schema from './db/auth-schema'
 
@@ -77,7 +78,8 @@ export const auth = betterAuth({
     username({
       minUsernameLength: 3,
       maxUsernameLength: 30,
-      usernameValidator: (value) => /^[a-zA-Z0-9._-]+$/.test(value),
+      usernameValidator: (value) =>
+        /^[a-zA-Z0-9._-]+$/.test(value) && !isReservedUsername(value),
     }),
   ],
 })

@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { isReservedUsername } from '@/src/lib/auth-reserved-usernames'
+
 export const usernameSchema = z.object({
   username: z
     .string()
@@ -10,7 +12,8 @@ export const usernameSchema = z.object({
     .regex(
       /^[a-zA-Z0-9._-]{3,30}$/,
       'Usernames can only include letters, numbers, underscores ( _ ), periods ( . ) and hyphens ( - )',
-    ),
+    )
+    .refine((value) => !isReservedUsername(value), 'That username is reserved'),
 })
 
 export type UsernameFormValues = z.infer<typeof usernameSchema>
