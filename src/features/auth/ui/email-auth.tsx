@@ -4,8 +4,10 @@ import { useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
 
 import { authClient } from '@/src/lib/auth-client'
+import { getSafeRedirectPath } from '@/src/lib/auth-redirect'
 import {
   registerSchema,
   type RegisterFormValues,
@@ -41,6 +43,8 @@ function GoogleMark() {
 }
 
 export default function EmailAuth() {
+  const searchParams = useSearchParams()
+  const redirectTo = getSafeRedirectPath(searchParams.get('redirect'))
   const [notice, setNotice] = useState<FormNotice | null>(null)
   const [isGoogleLoading, setIsGoogleLoading] = useState(false)
   const {
@@ -61,8 +65,8 @@ export default function EmailAuth() {
     try {
       const { error } = await authClient.signIn.magicLink({
         email,
-        callbackURL: '/auth',
-        newUserCallbackURL: '/auth',
+        callbackURL: redirectTo,
+        newUserCallbackURL: redirectTo,
       })
 
       if (error) {
@@ -92,7 +96,7 @@ export default function EmailAuth() {
     try {
       const { error } = await authClient.signIn.social({
         provider: 'google',
-        callbackURL: '/auth',
+        callbackURL: redirectTo,
       })
 
       if (error) {

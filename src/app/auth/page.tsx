@@ -25,7 +25,7 @@ async function AuthenticatedUsernamePage() {
   })
 
   if (!session) {
-    redirect('/auth/register')
+    redirect('/auth/register?redirect=%2Fauth')
   }
 
   if (session.user.username) {
