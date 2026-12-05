@@ -24,7 +24,7 @@ export function PhonePreview({
       aria-label="Live public page preview"
       className="flex justify-center"
     >
-      <div className="w-[290px] rounded-[38px] border-[7px] border-[#141414] bg-white p-3 shadow-[0_20px_60px_rgba(4,4,3,0.14)]">
+      <div className="w-full max-w-[290px] rounded-[38px] border-[7px] border-[#141414] bg-white p-3 shadow-[0_20px_60px_rgba(4,4,3,0.14)]">
         <div
           aria-hidden="true"
           className="mx-auto mb-5 h-5 w-24 rounded-full bg-[#141414]"

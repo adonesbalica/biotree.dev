@@ -83,6 +83,7 @@ export function LinksDashboard({
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
   const [pendingLinkId, setPendingLinkId] = useState<string | null>(null)
   const [isSigningOut, setIsSigningOut] = useState(false)
+  const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false)
   const [notice, setNotice] = useState<Notice | null>(null)
 
   const saveNewLink = useCallback(
@@ -231,7 +232,14 @@ export function LinksDashboard({
     setIsSigningOut(true)
 
     try {
-      await authClient.signOut()
+      const { error } = await authClient.signOut()
+
+      if (error) {
+        setErrorNotice(error.message ?? 'We could not sign you out.')
+        setIsSigningOut(false)
+        return
+      }
+
       router.replace('/auth/register')
       router.refresh()
     } catch {
@@ -332,14 +340,51 @@ export function LinksDashboard({
                   />
                 ) : (
                   <article className="rounded-2xl border border-[#04040324] bg-white p-4">
-                    <div className="flex items-start gap-3">
-                      <div className="flex shrink-0 flex-col gap-1">
+                    <div className="flex min-w-0 items-start gap-3">
+                      <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#fbfaf9]">
+                        <LinkIcon
+                          icon={item.icon}
+                          url={item.url}
+                          size="small"
+                        />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <h2 className="break-words text-sm font-bold text-[#040403e5]">
+                          {item.title}
+                        </h2>
+                        <p className="mt-1 line-clamp-2 break-all text-xs leading-relaxed text-[#040403a6]">
+                          {item.url}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#04040314] pt-3">
+                      <div className="flex flex-wrap items-center gap-1">
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={item.isActive}
+                          aria-label={`${item.isActive ? 'Hide' : 'Show'} ${item.title}`}
+                          disabled={pendingLinkId !== null}
+                          onClick={() => void toggleVisibility(item)}
+                          className={`inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141414] disabled:opacity-50 ${item.isActive ? 'bg-[#f0f0eb] text-[#141414]' : 'bg-white text-[#595954]'}`}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={`relative h-5 w-9 rounded-full transition-colors ${item.isActive ? 'bg-[#141414]' : 'bg-[#d6d6d0]'}`}
+                          >
+                            <span
+                              className={`absolute top-0.5 size-4 rounded-full bg-white transition-transform ${item.isActive ? 'translate-x-4' : 'translate-x-0.5'}`}
+                            />
+                          </span>
+                          {item.isActive ? 'Live' : 'Hidden'}
+                        </button>
                         <button
                           type="button"
                           aria-label={`Move ${item.title} up`}
                           disabled={index === 0 || pendingLinkId !== null}
                           onClick={() => void moveLink(item, -1)}
-                          className="grid size-8 place-items-center rounded-full text-sm text-[#040403a6] transition hover:bg-[#fbfaf9] hover:text-[#040403e5] disabled:cursor-not-allowed disabled:opacity-30"
+                          className="grid size-11 place-items-center rounded-full text-base text-[#595954] transition hover:bg-[#fbfaf9] hover:text-[#040403e5] disabled:cursor-not-allowed disabled:opacity-30"
                         >
                           ↑
                         </button>
@@ -350,47 +395,13 @@ export function LinksDashboard({
                             index === links.length - 1 || pendingLinkId !== null
                           }
                           onClick={() => void moveLink(item, 1)}
-                          className="grid size-8 place-items-center rounded-full text-sm text-[#040403a6] transition hover:bg-[#fbfaf9] hover:text-[#040403e5] disabled:cursor-not-allowed disabled:opacity-30"
+                          className="grid size-11 place-items-center rounded-full text-base text-[#595954] transition hover:bg-[#fbfaf9] hover:text-[#040403e5] disabled:cursor-not-allowed disabled:opacity-30"
                         >
                           ↓
                         </button>
                       </div>
 
-                      <div className="mt-1 grid size-9 shrink-0 place-items-center rounded-xl bg-[#fbfaf9]">
-                        <LinkIcon
-                          icon={item.icon}
-                          url={item.url}
-                          size="small"
-                        />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <h2 className="truncate text-sm font-bold text-[#040403e5]">
-                          {item.title}
-                        </h2>
-                        <p className="mt-1 truncate text-xs text-[#040403a6]">
-                          {item.url}
-                        </p>
-                        {!item.isActive ? (
-                          <span className="mt-2 inline-flex rounded-full bg-[#f0f0eb] px-2.5 py-1 text-[11px] font-semibold text-[#595954]">
-                            Hidden
-                          </span>
-                        ) : null}
-                      </div>
-
-                      <div className="flex shrink-0 items-center gap-1">
-                        <button
-                          type="button"
-                          role="switch"
-                          aria-checked={item.isActive}
-                          aria-label={`${item.isActive ? 'Hide' : 'Show'} ${item.title}`}
-                          disabled={pendingLinkId !== null}
-                          onClick={() => void toggleVisibility(item)}
-                          className={`relative h-6 w-11 rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141414] disabled:opacity-50 ${item.isActive ? 'bg-[#141414]' : 'bg-[#d6d6d0]'}`}
-                        >
-                          <span
-                            className={`absolute top-1 size-4 rounded-full bg-white transition-transform ${item.isActive ? 'translate-x-6' : 'translate-x-1'}`}
-                          />
-                        </button>
+                      <div className="flex items-center gap-1">
                         <button
                           type="button"
                           aria-label={`Edit ${item.title}`}
@@ -398,21 +409,28 @@ export function LinksDashboard({
                             setEditingId(item.id)
                             setIsCreating(false)
                           }}
-                          className="grid size-9 place-items-center rounded-full text-lg text-[#595954] transition hover:bg-[#fbfaf9] hover:text-[#040403e5]"
+                          className="min-h-11 rounded-full px-3 text-xs font-semibold text-[#040403e5] transition hover:bg-[#fbfaf9]"
                         >
-                          ⋯
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(item.id)}
+                          className="min-h-11 rounded-full px-3 text-xs font-semibold text-[#dc0000] transition hover:bg-[#fff3f3]"
+                        >
+                          Delete
                         </button>
                       </div>
                     </div>
 
                     {confirmDeleteId === item.id ? (
-                      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#fbfaf9] p-3">
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#fbfaf9] p-3">
                         <p className="text-sm font-medium">Delete this link?</p>
                         <div className="flex gap-2">
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteId(null)}
-                            className="rounded-full border border-[#04040324] px-4 py-2 text-xs font-semibold"
+                            className="min-h-11 rounded-full border border-[#04040324] px-4 text-xs font-semibold"
                           >
                             Cancel
                           </button>
@@ -420,23 +438,13 @@ export function LinksDashboard({
                             type="button"
                             disabled={pendingLinkId === item.id}
                             onClick={() => void deleteLink(item.id)}
-                            className="rounded-full bg-[#dc0000] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
+                            className="min-h-11 rounded-full bg-[#dc0000] px-4 text-xs font-semibold text-white disabled:opacity-50"
                           >
                             {pendingLinkId === item.id ? 'Deleting…' : 'Delete'}
                           </button>
                         </div>
                       </div>
-                    ) : (
-                      <div className="mt-3 flex justify-end">
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDeleteId(item.id)}
-                          className="text-xs font-semibold text-[#dc0000] underline underline-offset-2"
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    )}
+                    ) : null}
                   </article>
                 )}
               </li>
@@ -503,63 +511,86 @@ export function LinksDashboard({
     )
 
   return (
-    <main className="min-h-screen min-h-dvh bg-[#fbfaf9] text-[#040403e5]">
+    <main className="min-h-screen min-h-dvh overflow-x-hidden bg-[#fbfaf9] pb-28 text-[#040403e5] lg:pb-0">
       <header className="sticky top-0 z-20 border-b border-[#04040314] bg-white/95 backdrop-blur">
-        <div className="mx-auto flex h-[68px] max-w-[1240px] items-center justify-between px-5 sm:px-8">
+        <div className="mx-auto flex h-16 max-w-[1240px] items-center justify-between px-4 sm:h-[68px] sm:px-8">
           <Link href="/" aria-label="Biotree dashboard">
-            <BrandMark />
+            <BrandMark compact />
           </Link>
           <div className="flex items-center gap-3">
             <Link
               href={`/${username}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden min-h-10 items-center rounded-full border border-[#04040324] px-5 text-sm font-semibold transition hover:bg-[#fbfaf9] sm:inline-flex"
+              className="hidden min-h-11 items-center rounded-full border border-[#04040324] px-5 text-sm font-semibold transition hover:bg-[#fbfaf9] lg:inline-flex"
             >
               View page
             </Link>
-            <div className="flex items-center gap-2">
-              <ProfileAvatar
-                image={image}
-                displayName={profile.displayName || userName}
-                size="small"
-              />
+            <div className="relative">
               <button
                 type="button"
-                onClick={() => void signOut()}
-                disabled={isSigningOut}
-                className="rounded-full px-3 py-2 text-xs font-semibold text-[#040403a6] transition hover:bg-[#fbfaf9] hover:text-[#040403e5] disabled:opacity-50"
+                aria-label="Open account menu"
+                aria-expanded={isAccountMenuOpen}
+                onClick={() => setIsAccountMenuOpen((open) => !open)}
+                className="grid min-h-11 min-w-11 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141414] lg:hidden"
               >
-                {isSigningOut ? 'Signing out…' : 'Sign out'}
+                <ProfileAvatar
+                  image={image}
+                  displayName={profile.displayName || userName}
+                  size="small"
+                />
               </button>
+              <div className="hidden items-center gap-2 lg:flex">
+                <ProfileAvatar
+                  image={image}
+                  displayName={profile.displayName || userName}
+                  size="small"
+                />
+                <button
+                  type="button"
+                  onClick={() => void signOut()}
+                  disabled={isSigningOut}
+                  className="min-h-11 rounded-full px-3 text-xs font-semibold text-[#040403a6] transition hover:bg-[#fbfaf9] hover:text-[#040403e5] disabled:opacity-50"
+                >
+                  {isSigningOut ? 'Signing out…' : 'Sign out'}
+                </button>
+              </div>
+              {isAccountMenuOpen ? (
+                <div className="absolute right-0 top-full z-30 mt-2 w-52 rounded-2xl border border-[#04040324] bg-white p-2 shadow-lg lg:hidden">
+                  <Link
+                    href={`/${username}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setIsAccountMenuOpen(false)}
+                    className="flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold hover:bg-[#fbfaf9]"
+                  >
+                    View public page
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => void signOut()}
+                    disabled={isSigningOut}
+                    className="flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm font-semibold text-[#dc0000] hover:bg-[#fff3f3] disabled:opacity-50"
+                  >
+                    {isSigningOut ? 'Signing out…' : 'Sign out'}
+                  </button>
+                </div>
+              ) : null}
             </div>
           </div>
         </div>
       </header>
 
       <div className="mx-auto max-w-[1240px] px-5 py-7 sm:px-8 sm:py-10">
-        <div className="mb-5 grid grid-cols-2 rounded-full border border-[#04040324] bg-white p-1 sm:hidden">
-          <button
-            type="button"
-            aria-pressed={mobileView === 'edit'}
-            onClick={() => setMobileView('edit')}
-            className={`min-h-10 rounded-full text-sm font-semibold ${mobileView === 'edit' ? 'bg-[#141414] text-white' : 'text-[#040403a6]'}`}
-          >
-            Edit
-          </button>
-          <button
-            type="button"
-            aria-pressed={mobileView === 'preview'}
-            onClick={() => setMobileView('preview')}
-            className={`min-h-10 rounded-full text-sm font-semibold ${mobileView === 'preview' ? 'bg-[#141414] text-white' : 'text-[#040403a6]'}`}
-          >
-            Preview
-          </button>
-        </div>
-
         <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(320px,0.95fr)] lg:gap-16">
-          <div className={mobileView === 'preview' ? 'hidden lg:block' : ''}>
-            <div className="mb-6 flex gap-2 border-b border-[#04040314]">
+          <div
+            className={mobileView === 'preview' ? 'hidden lg:block' : 'block'}
+          >
+            <div
+              role="tablist"
+              aria-label="Dashboard sections"
+              className="mb-6 flex gap-2 border-b border-[#04040314]"
+            >
               <button
                 type="button"
                 role="tab"
@@ -582,11 +613,7 @@ export function LinksDashboard({
             {tabContent}
           </div>
 
-          <div
-            className={
-              mobileView === 'edit' ? 'hidden lg:sticky lg:top-24 lg:block' : ''
-            }
-          >
+          <div className={mobileView === 'edit' ? 'hidden lg:block' : 'block'}>
             <div className="mb-4 hidden text-center lg:block">
               <p className="text-sm font-bold">Live preview</p>
               <p className="mt-1 text-xs text-[#040403a6]">
@@ -607,7 +634,7 @@ export function LinksDashboard({
       {notice ? (
         <div
           role={notice.isError ? 'alert' : 'status'}
-          className={`fixed bottom-5 left-1/2 z-30 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-full px-5 py-3 text-sm font-semibold text-white shadow-lg ${notice.isError ? 'bg-[#dc0000]' : 'bg-[#141414]'}`}
+          className={`fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] left-1/2 z-30 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-full px-5 py-3 text-sm font-semibold text-white shadow-lg lg:bottom-5 ${notice.isError ? 'bg-[#dc0000]' : 'bg-[#141414]'}`}
         >
           {notice.message}
           <button
@@ -621,16 +648,46 @@ export function LinksDashboard({
         </div>
       ) : null}
 
-      <div className="mx-auto max-w-[1240px] px-5 pb-8 text-center sm:px-8 lg:hidden">
-        <Link
-          href={`/${username}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex min-h-11 items-center rounded-full border border-[#04040324] bg-white px-5 text-sm font-semibold"
-        >
-          View public page
-        </Link>
-      </div>
+      <nav
+        aria-label="Mobile dashboard navigation"
+        className="fixed inset-x-0 bottom-0 z-20 border-t border-[#04040314] bg-white/95 px-3 pb-[env(safe-area-inset-bottom)] pt-1.5 backdrop-blur lg:hidden"
+      >
+        <div className="mx-auto grid min-h-14 max-w-[520px] grid-cols-3 gap-1">
+          <button
+            type="button"
+            aria-current={mobileView === 'edit' && activeTab === 'links' ? 'page' : undefined}
+            onClick={() => {
+              setActiveTab('links')
+              setMobileView('edit')
+            }}
+            className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl text-xs font-semibold ${mobileView === 'edit' && activeTab === 'links' ? 'text-[#141414]' : 'text-[#777770]'}`}
+          >
+            <span aria-hidden="true" className="text-lg leading-none">☷</span>
+            Links
+          </button>
+          <button
+            type="button"
+            aria-current={mobileView === 'edit' && activeTab === 'profile' ? 'page' : undefined}
+            onClick={() => {
+              setActiveTab('profile')
+              setMobileView('edit')
+            }}
+            className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl text-xs font-semibold ${mobileView === 'edit' && activeTab === 'profile' ? 'text-[#141414]' : 'text-[#777770]'}`}
+          >
+            <span aria-hidden="true" className="text-lg leading-none">◉</span>
+            Profile
+          </button>
+          <button
+            type="button"
+            aria-current={mobileView === 'preview' ? 'page' : undefined}
+            onClick={() => setMobileView('preview')}
+            className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl text-xs font-semibold ${mobileView === 'preview' ? 'text-[#141414]' : 'text-[#777770]'}`}
+          >
+            <span aria-hidden="true" className="text-lg leading-none">▣</span>
+            Preview
+          </button>
+        </div>
+      </nav>
     </main>
   )
 }

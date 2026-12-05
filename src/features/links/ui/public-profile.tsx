@@ -6,7 +6,7 @@ import { ProfileAvatar } from './profile-avatar'
 
 export function PublicProfilePage({ profile }: { profile: PublicProfile }) {
   return (
-    <main className="flex min-h-screen min-h-dvh justify-center bg-[#fbfaf9] px-5 py-14 text-[#040403e5] sm:py-20">
+    <main className="flex min-h-screen min-h-dvh justify-center bg-[#fbfaf9] px-4 py-10 text-[#040403e5] sm:px-5 sm:py-20">
       <section
         aria-label={`${profile.displayName}'s links`}
         className="w-full max-w-[600px]"
@@ -35,12 +35,12 @@ export function PublicProfilePage({ profile }: { profile: PublicProfile }) {
                   href={item.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group flex min-h-14 items-center justify-center rounded-2xl border border-[#04040324] bg-white px-6 py-4 text-center text-base font-semibold transition duration-200 hover:-translate-y-0.5 hover:border-[#04040340] hover:shadow-[0_8px_24px_rgba(4,4,3,0.08)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141414]"
+                  className="group flex min-h-14 items-center justify-center gap-2 rounded-2xl border border-[#04040324] bg-white px-4 py-3 text-center text-sm font-semibold transition duration-200 hover:-translate-y-0.5 hover:border-[#04040340] hover:shadow-[0_8px_24px_rgba(4,4,3,0.08)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141414] sm:px-6 sm:py-4 sm:text-base"
                 >
                   <span className="grid size-6 shrink-0 place-items-center">
                     <LinkIcon icon={item.icon} url={item.url} size="small" />
                   </span>
-                  <span className="min-w-0 flex-1 truncate">{item.title}</span>
+                  <span className="min-w-0 flex-1 break-words">{item.title}</span>
                   <span
                     aria-hidden="true"
                     className="grid size-6 shrink-0 place-items-center text-lg leading-none text-[#040403a6] transition-transform group-hover:translate-x-0.5"
