@@ -1,0 +1,623 @@
+'use client'
+
+import { useCallback, useState } from 'react'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+
+import { authClient } from '@/src/lib/auth-client'
+import {
+  createLinkAction,
+  deleteLinkAction,
+  reorderLinksAction,
+  updateLinkAction,
+  updateProfileAction,
+} from '../server/actions'
+import type {
+  ActionResult,
+  LinkFormValues,
+  LinkItem,
+  ProfileFormValues,
+} from '../model/schemas'
+import { LinkEditorForm } from './link-editor-form'
+import { PhonePreview } from './phone-preview'
+import { ProfileAvatar } from './profile-avatar'
+import { ProfileEditorForm } from './profile-editor-form'
+
+type DashboardProfile = {
+  displayName: string
+  bio: string
+}
+
+type LinksDashboardProps = {
+  username: string
+  userName: string
+  image: string | null
+  initialProfile: DashboardProfile
+  initialLinks: LinkItem[]
+}
+
+type Notice = {
+  message: string
+  isError: boolean
+}
+
+function sortLinks(items: LinkItem[]) {
+  return [...items].sort((a, b) => a.position - b.position)
+}
+
+function BrandMark({ compact = false }: { compact?: boolean }) {
+  return (
+    <span
+      className={`inline-flex items-center gap-2 font-extrabold tracking-tight text-[#040403e5] ${compact ? 'text-lg' : 'text-xl'}`}
+    >
+      <span
+        aria-hidden="true"
+        className={`grid place-items-center rounded-full bg-[#43e660] text-[#141414] ${compact ? 'size-6 text-xs' : 'size-7 text-sm'}`}
+      >
+        b
+      </span>
+      biotree
+    </span>
+  )
+}
+
+export function LinksDashboard({
+  username,
+  userName,
+  image,
+  initialProfile,
+  initialLinks,
+}: LinksDashboardProps) {
+  const router = useRouter()
+  const [profile, setProfile] = useState<DashboardProfile>({
+    displayName: initialProfile.displayName || userName,
+    bio: initialProfile.bio,
+  })
+  const [profileDraft, setProfileDraft] = useState(profile)
+  const [links, setLinks] = useState(() => sortLinks(initialLinks))
+  const [activeTab, setActiveTab] = useState<'links' | 'profile'>('links')
+  const [mobileView, setMobileView] = useState<'edit' | 'preview'>('edit')
+  const [isCreating, setIsCreating] = useState(false)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
+  const [pendingLinkId, setPendingLinkId] = useState<string | null>(null)
+  const [isSigningOut, setIsSigningOut] = useState(false)
+  const [notice, setNotice] = useState<Notice | null>(null)
+
+  const saveNewLink = useCallback(
+    async (values: LinkFormValues): Promise<ActionResult<LinkItem>> => {
+      const result = await createLinkAction(values)
+
+      if (result.data) {
+        setLinks((current) => sortLinks([...current, result.data]))
+      }
+
+      return result
+    },
+    [],
+  )
+
+  const saveExistingLink = useCallback(
+    async (
+      item: LinkItem,
+      values: LinkFormValues,
+    ): Promise<ActionResult<LinkItem>> => {
+      const result = await updateLinkAction({
+        ...values,
+        id: item.id,
+        isActive: item.isActive,
+      })
+
+      if (result.data) {
+        setLinks((current) =>
+          current.map((existing) =>
+            existing.id === item.id ? result.data : existing,
+          ),
+        )
+      }
+
+      return result
+    },
+    [],
+  )
+
+  const saveProfile = useCallback(
+    async (
+      values: ProfileFormValues,
+    ): Promise<ActionResult<ProfileFormValues>> => {
+      const result = await updateProfileAction(values)
+
+      if (result.data) {
+        setProfile(result.data)
+        setProfileDraft(result.data)
+      }
+
+      return result
+    },
+    [],
+  )
+
+  const setErrorNotice = (message: string) => {
+    setNotice({ message, isError: true })
+  }
+
+  const toggleVisibility = async (item: LinkItem) => {
+    setPendingLinkId(item.id)
+    setNotice(null)
+
+    try {
+      const result = await updateLinkAction({
+        id: item.id,
+        title: item.title,
+        url: item.url,
+        isActive: !item.isActive,
+      })
+
+      if (result.data) {
+        setLinks((current) =>
+          current.map((existing) =>
+            existing.id === item.id ? result.data : existing,
+          ),
+        )
+        setNotice({
+          message: item.isActive ? 'Link hidden from your page.' : 'Link is live.',
+          isError: false,
+        })
+      } else {
+        setErrorNotice(result.error)
+      }
+    } catch {
+      setErrorNotice('We could not update this link. Please try again.')
+    } finally {
+      setPendingLinkId(null)
+    }
+  }
+
+  const deleteLink = async (id: string) => {
+    setPendingLinkId(id)
+    setNotice(null)
+
+    try {
+      const result = await deleteLinkAction(id)
+
+      if (result.data) {
+        setLinks((current) => current.filter((item) => item.id !== id))
+        setConfirmDeleteId(null)
+        setNotice({ message: 'Link deleted.', isError: false })
+      } else {
+        setErrorNotice(result.error)
+      }
+    } catch {
+      setErrorNotice('We could not delete this link. Please try again.')
+    } finally {
+      setPendingLinkId(null)
+    }
+  }
+
+  const moveLink = async (item: LinkItem, direction: -1 | 1) => {
+    const ordered = sortLinks(links)
+    const from = ordered.findIndex((current) => current.id === item.id)
+    const to = from + direction
+
+    if (to < 0 || to >= ordered.length) {
+      return
+    }
+
+    const reordered = [...ordered]
+    ;[reordered[from], reordered[to]] = [reordered[to], reordered[from]]
+    setPendingLinkId(item.id)
+    setNotice(null)
+
+    try {
+      const result = await reorderLinksAction(
+        reordered.map((current) => current.id),
+      )
+
+      if (result.data) {
+        setLinks(reordered.map((current, position) => ({ ...current, position })))
+      } else {
+        setErrorNotice(result.error)
+      }
+    } catch {
+      setErrorNotice('We could not reorder your links. Please try again.')
+    } finally {
+      setPendingLinkId(null)
+    }
+  }
+
+  const signOut = async () => {
+    setIsSigningOut(true)
+
+    try {
+      await authClient.signOut()
+      router.replace('/auth/register')
+      router.refresh()
+    } catch {
+      setErrorNotice('We could not sign you out. Please try again.')
+      setIsSigningOut(false)
+    }
+  }
+
+  const copyProfileUrl = async () => {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/${username}`)
+      setNotice({ message: 'Profile link copied.', isError: false })
+    } catch {
+      setErrorNotice('Could not copy the profile link.')
+    }
+  }
+
+  const addNewLink = () => {
+    if (links.length >= 50) {
+      setNotice({ message: 'You can add up to 50 links.', isError: true })
+      return
+    }
+
+    setIsCreating(true)
+    setEditingId(null)
+    setNotice(null)
+  }
+
+  const handleSavedNewLink = () => {
+    setIsCreating(false)
+    setNotice({ message: 'Link added to your page.', isError: false })
+  }
+
+  const handleSavedExistingLink = () => {
+    setEditingId(null)
+    setNotice({ message: 'Link updated.', isError: false })
+  }
+
+  const tabContent =
+    activeTab === 'links' ? (
+      <section aria-labelledby="links-tab-heading">
+        <div className="mb-5 flex items-center justify-between gap-4">
+          <div>
+            <h1
+              id="links-tab-heading"
+              className="text-2xl font-extrabold tracking-[-0.03em]"
+            >
+              Your links
+            </h1>
+            <p className="mt-1 text-sm text-[#040403a6]">
+              Add and arrange what you want to share.
+            </p>
+          </div>
+          <span className="shrink-0 text-xs text-[#040403a6]">
+            {links.length}/50
+          </span>
+        </div>
+
+        <button
+          type="button"
+          onClick={addNewLink}
+          disabled={isCreating || links.length >= 50}
+          className="mb-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#141414] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#343430] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141414] disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <span aria-hidden="true" className="text-lg leading-none">
+            +
+          </span>
+          Add link
+        </button>
+
+        {isCreating ? (
+          <div className="mb-4">
+            <LinkEditorForm
+              submitLabel="Add link"
+              onCancel={() => setIsCreating(false)}
+              onSave={saveNewLink}
+              onSaved={handleSavedNewLink}
+            />
+          </div>
+        ) : null}
+
+        {links.length ? (
+          <ul className="space-y-3">
+            {sortLinks(links).map((item, index) => (
+              <li key={item.id}>
+                {editingId === item.id ? (
+                  <LinkEditorForm
+                    key={item.id}
+                    initialValues={{ title: item.title, url: item.url }}
+                    submitLabel="Save changes"
+                    onCancel={() => setEditingId(null)}
+                    onSave={(values) => saveExistingLink(item, values)}
+                    onSaved={handleSavedExistingLink}
+                  />
+                ) : (
+                  <article className="rounded-2xl border border-[#04040324] bg-white p-4">
+                    <div className="flex items-start gap-3">
+                      <div className="flex shrink-0 flex-col gap-1">
+                        <button
+                          type="button"
+                          aria-label={`Move ${item.title} up`}
+                          disabled={index === 0 || pendingLinkId !== null}
+                          onClick={() => void moveLink(item, -1)}
+                          className="grid size-8 place-items-center rounded-full text-sm text-[#040403a6] transition hover:bg-[#fbfaf9] hover:text-[#040403e5] disabled:cursor-not-allowed disabled:opacity-30"
+                        >
+                          ↑
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Move ${item.title} down`}
+                          disabled={
+                            index === links.length - 1 || pendingLinkId !== null
+                          }
+                          onClick={() => void moveLink(item, 1)}
+                          className="grid size-8 place-items-center rounded-full text-sm text-[#040403a6] transition hover:bg-[#fbfaf9] hover:text-[#040403e5] disabled:cursor-not-allowed disabled:opacity-30"
+                        >
+                          ↓
+                        </button>
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <h2 className="truncate text-sm font-bold text-[#040403e5]">
+                          {item.title}
+                        </h2>
+                        <p className="mt-1 truncate text-xs text-[#040403a6]">
+                          {item.url}
+                        </p>
+                        {!item.isActive ? (
+                          <span className="mt-2 inline-flex rounded-full bg-[#f0f0eb] px-2.5 py-1 text-[11px] font-semibold text-[#595954]">
+                            Hidden
+                          </span>
+                        ) : null}
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-1">
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={item.isActive}
+                          aria-label={`${item.isActive ? 'Hide' : 'Show'} ${item.title}`}
+                          disabled={pendingLinkId !== null}
+                          onClick={() => void toggleVisibility(item)}
+                          className={`relative h-6 w-11 rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141414] disabled:opacity-50 ${item.isActive ? 'bg-[#141414]' : 'bg-[#d6d6d0]'}`}
+                        >
+                          <span
+                            className={`absolute top-1 size-4 rounded-full bg-white transition-transform ${item.isActive ? 'translate-x-6' : 'translate-x-1'}`}
+                          />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Edit ${item.title}`}
+                          onClick={() => {
+                            setEditingId(item.id)
+                            setIsCreating(false)
+                          }}
+                          className="grid size-9 place-items-center rounded-full text-lg text-[#595954] transition hover:bg-[#fbfaf9] hover:text-[#040403e5]"
+                        >
+                          ⋯
+                        </button>
+                      </div>
+                    </div>
+
+                    {confirmDeleteId === item.id ? (
+                      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#fbfaf9] p-3">
+                        <p className="text-sm font-medium">Delete this link?</p>
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(null)}
+                            className="rounded-full border border-[#04040324] px-4 py-2 text-xs font-semibold"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            disabled={pendingLinkId === item.id}
+                            onClick={() => void deleteLink(item.id)}
+                            className="rounded-full bg-[#dc0000] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
+                          >
+                            {pendingLinkId === item.id ? 'Deleting…' : 'Delete'}
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="mt-3 flex justify-end">
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(item.id)}
+                          className="text-xs font-semibold text-[#dc0000] underline underline-offset-2"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    )}
+                  </article>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : !isCreating ? (
+          <div className="rounded-2xl border border-dashed border-[#04040324] bg-white px-6 py-10 text-center">
+            <div
+              aria-hidden="true"
+              className="mx-auto grid size-12 place-items-center rounded-full bg-[#e7f8e9] text-2xl"
+            >
+              ↗
+            </div>
+            <h2 className="mt-4 font-bold">Add your first link</h2>
+            <p className="mt-1 text-sm text-[#040403a6]">
+              Your favorite places on the web, all in one place.
+            </p>
+          </div>
+        ) : null}
+      </section>
+    ) : (
+      <section aria-labelledby="profile-tab-heading">
+        <div className="mb-5">
+          <h1
+            id="profile-tab-heading"
+            className="text-2xl font-extrabold tracking-[-0.03em]"
+          >
+            Profile
+          </h1>
+          <p className="mt-1 text-sm text-[#040403a6]">
+            Choose how you appear to visitors.
+          </p>
+        </div>
+        <div className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-[#04040324] bg-white p-4">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-wide text-[#040403a6]">
+              Your public page
+            </p>
+            <p className="mt-1 truncate text-sm font-semibold">
+              biotree.link/{username}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void copyProfileUrl()}
+            className="shrink-0 rounded-full border border-[#04040324] px-4 py-2 text-xs font-semibold transition hover:bg-[#fbfaf9]"
+          >
+            Copy link
+          </button>
+        </div>
+        <ProfileEditorForm
+          key={username}
+          image={image}
+          initialValues={profile}
+          onDraftChange={setProfileDraft}
+          onSave={saveProfile}
+          onSaved={(saved) => {
+            setProfile(saved)
+            setProfileDraft(saved)
+            setNotice({ message: 'Profile updated.', isError: false })
+          }}
+        />
+      </section>
+    )
+
+  return (
+    <main className="min-h-screen min-h-dvh bg-[#fbfaf9] text-[#040403e5]">
+      <header className="sticky top-0 z-20 border-b border-[#04040314] bg-white/95 backdrop-blur">
+        <div className="mx-auto flex h-[68px] max-w-[1240px] items-center justify-between px-5 sm:px-8">
+          <Link href="/" aria-label="Biotree dashboard">
+            <BrandMark />
+          </Link>
+          <div className="flex items-center gap-3">
+            <Link
+              href={`/${username}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden min-h-10 items-center rounded-full border border-[#04040324] px-5 text-sm font-semibold transition hover:bg-[#fbfaf9] sm:inline-flex"
+            >
+              View page
+            </Link>
+            <div className="flex items-center gap-2">
+              <ProfileAvatar
+                image={image}
+                displayName={profile.displayName || userName}
+                size="small"
+              />
+              <button
+                type="button"
+                onClick={() => void signOut()}
+                disabled={isSigningOut}
+                className="rounded-full px-3 py-2 text-xs font-semibold text-[#040403a6] transition hover:bg-[#fbfaf9] hover:text-[#040403e5] disabled:opacity-50"
+              >
+                {isSigningOut ? 'Signing out…' : 'Sign out'}
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div className="mx-auto max-w-[1240px] px-5 py-7 sm:px-8 sm:py-10">
+        <div className="mb-5 grid grid-cols-2 rounded-full border border-[#04040324] bg-white p-1 sm:hidden">
+          <button
+            type="button"
+            aria-pressed={mobileView === 'edit'}
+            onClick={() => setMobileView('edit')}
+            className={`min-h-10 rounded-full text-sm font-semibold ${mobileView === 'edit' ? 'bg-[#141414] text-white' : 'text-[#040403a6]'}`}
+          >
+            Edit
+          </button>
+          <button
+            type="button"
+            aria-pressed={mobileView === 'preview'}
+            onClick={() => setMobileView('preview')}
+            className={`min-h-10 rounded-full text-sm font-semibold ${mobileView === 'preview' ? 'bg-[#141414] text-white' : 'text-[#040403a6]'}`}
+          >
+            Preview
+          </button>
+        </div>
+
+        <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(320px,0.95fr)] lg:gap-16">
+          <div className={mobileView === 'preview' ? 'hidden lg:block' : ''}>
+            <div className="mb-6 flex gap-2 border-b border-[#04040314]">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'links'}
+                onClick={() => setActiveTab('links')}
+                className={`border-b-2 px-4 py-3 text-sm font-semibold transition ${activeTab === 'links' ? 'border-[#141414] text-[#141414]' : 'border-transparent text-[#040403a6] hover:text-[#040403e5]'}`}
+              >
+                Links
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'profile'}
+                onClick={() => setActiveTab('profile')}
+                className={`border-b-2 px-4 py-3 text-sm font-semibold transition ${activeTab === 'profile' ? 'border-[#141414] text-[#141414]' : 'border-transparent text-[#040403a6] hover:text-[#040403e5]'}`}
+              >
+                Profile
+              </button>
+            </div>
+            {tabContent}
+          </div>
+
+          <div
+            className={
+              mobileView === 'edit' ? 'hidden lg:sticky lg:top-24 lg:block' : ''
+            }
+          >
+            <div className="mb-4 hidden text-center lg:block">
+              <p className="text-sm font-bold">Live preview</p>
+              <p className="mt-1 text-xs text-[#040403a6]">
+                Changes appear on your public page.
+              </p>
+            </div>
+            <PhonePreview
+              displayName={profileDraft.displayName || userName}
+              username={username}
+              bio={profileDraft.bio}
+              image={image}
+              links={links}
+            />
+          </div>
+        </div>
+      </div>
+
+      {notice ? (
+        <div
+          role={notice.isError ? 'alert' : 'status'}
+          className={`fixed bottom-5 left-1/2 z-30 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-full px-5 py-3 text-sm font-semibold text-white shadow-lg ${notice.isError ? 'bg-[#dc0000]' : 'bg-[#141414]'}`}
+        >
+          {notice.message}
+          <button
+            type="button"
+            aria-label="Dismiss notification"
+            onClick={() => setNotice(null)}
+            className="ml-3 text-white/75 hover:text-white"
+          >
+            ×
+          </button>
+        </div>
+      ) : null}
+
+      <div className="mx-auto max-w-[1240px] px-5 pb-8 text-center sm:px-8 lg:hidden">
+        <Link
+          href={`/${username}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-11 items-center rounded-full border border-[#04040324] bg-white px-5 text-sm font-semibold"
+        >
+          View public page
+        </Link>
+      </div>
+    </main>
+  )
+}

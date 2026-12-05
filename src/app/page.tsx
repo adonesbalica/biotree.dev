@@ -2,6 +2,8 @@ import { Suspense } from 'react'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 
+import { getDashboardData } from '@/src/features/links/server/queries'
+import { LinksDashboard } from '@/src/features/links/ui/links-dashboard'
 import { auth } from '@/src/lib/auth'
 
 export default function Home() {
@@ -31,9 +33,15 @@ async function AuthenticatedHome() {
     redirect('/auth')
   }
 
+  const dashboardData = await getDashboardData(session.user.id)
+
   return (
-    <main>
-      <div>Hello, {session.user.name}!</div>
-    </main>
+    <LinksDashboard
+      username={session.user.username}
+      userName={session.user.name}
+      image={session.user.image ?? null}
+      initialProfile={dashboardData.profile}
+      initialLinks={dashboardData.links}
+    />
   )
 }
