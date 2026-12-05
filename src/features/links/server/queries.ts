@@ -4,6 +4,7 @@ import { db } from '@/src/lib/db'
 import { link, profile } from '@/src/lib/db/app-schema'
 import { user } from '@/src/lib/db/auth-schema'
 
+import { normalizeLinkIcon } from '../model/icons'
 import type { LinkItem, PublicProfile } from '../model/schemas'
 
 function toLinkItem(item: typeof link.$inferSelect): LinkItem {
@@ -11,6 +12,7 @@ function toLinkItem(item: typeof link.$inferSelect): LinkItem {
     id: item.id,
     title: item.title,
     url: item.url,
+    icon: normalizeLinkIcon(item.icon),
     position: item.position,
     isActive: item.isActive,
   }

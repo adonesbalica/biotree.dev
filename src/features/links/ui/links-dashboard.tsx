@@ -19,6 +19,7 @@ import type {
   ProfileFormValues,
 } from '../model/schemas'
 import { LinkEditorForm } from './link-editor-form'
+import { LinkIcon } from './link-icon'
 import { PhonePreview } from './phone-preview'
 import { ProfileAvatar } from './profile-avatar'
 import { ProfileEditorForm } from './profile-editor-form'
@@ -150,6 +151,7 @@ export function LinksDashboard({
         id: item.id,
         title: item.title,
         url: item.url,
+        icon: item.icon,
         isActive: !item.isActive,
       })
 
@@ -318,7 +320,11 @@ export function LinksDashboard({
                 {editingId === item.id ? (
                   <LinkEditorForm
                     key={item.id}
-                    initialValues={{ title: item.title, url: item.url }}
+                    initialValues={{
+                      title: item.title,
+                      url: item.url,
+                      icon: item.icon,
+                    }}
                     submitLabel="Save changes"
                     onCancel={() => setEditingId(null)}
                     onSave={(values) => saveExistingLink(item, values)}
@@ -350,6 +356,13 @@ export function LinksDashboard({
                         </button>
                       </div>
 
+                      <div className="mt-1 grid size-9 shrink-0 place-items-center rounded-xl bg-[#fbfaf9]">
+                        <LinkIcon
+                          icon={item.icon}
+                          url={item.url}
+                          size="small"
+                        />
+                      </div>
                       <div className="min-w-0 flex-1">
                         <h2 className="truncate text-sm font-bold text-[#040403e5]">
                           {item.title}

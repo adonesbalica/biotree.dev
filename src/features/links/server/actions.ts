@@ -9,6 +9,7 @@ import { z } from 'zod'
 import { auth } from '@/src/lib/auth'
 import { db } from '@/src/lib/db'
 import { link, profile } from '@/src/lib/db/app-schema'
+import { normalizeLinkIcon } from '../model/icons'
 import {
   linkFormSchema,
   profileFormSchema,
@@ -78,6 +79,7 @@ export async function createLinkAction(
       id: created.id,
       title: created.title,
       url: created.url,
+      icon: normalizeLinkIcon(created.icon),
       position: created.position,
       isActive: created.isActive,
     },
@@ -99,6 +101,7 @@ export async function updateLinkAction(
     .set({
       title: parsed.data.title,
       url: parsed.data.url,
+      icon: parsed.data.icon,
       isActive: parsed.data.isActive,
       updatedAt: new Date(),
     })
@@ -115,6 +118,7 @@ export async function updateLinkAction(
       id: updated.id,
       title: updated.title,
       url: updated.url,
+      icon: normalizeLinkIcon(updated.icon),
       position: updated.position,
       isActive: updated.isActive,
     },

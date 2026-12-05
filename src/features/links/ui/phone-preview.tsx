@@ -1,4 +1,5 @@
 import type { LinkItem } from '../model/schemas'
+import { LinkIcon } from './link-icon'
 import { ProfileAvatar } from './profile-avatar'
 
 type PhonePreviewProps = {
@@ -51,10 +52,13 @@ export function PhonePreview({
               activeLinks.slice(0, 5).map((item) => (
                 <div
                   key={item.id}
-                  className="flex min-h-11 items-center justify-center rounded-xl border border-[#04040324] bg-white px-3 text-center text-xs font-semibold text-[#040403e5]"
+                  className="flex min-h-11 items-center gap-2 rounded-xl border border-[#04040324] bg-white px-3 text-xs font-semibold text-[#040403e5]"
                 >
+                  <span className="grid size-5 shrink-0 place-items-center">
+                    <LinkIcon icon={item.icon} url={item.url} size="small" />
+                  </span>
                   <span className="truncate">{item.title || 'Your link'}</span>
-                  <span aria-hidden="true" className="ml-2 text-[#040403a6]">
+                  <span aria-hidden="true" className="ml-auto text-[#040403a6]">
                     ↗
                   </span>
                 </div>

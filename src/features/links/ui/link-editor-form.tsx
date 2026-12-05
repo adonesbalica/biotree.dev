@@ -5,6 +5,8 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm, useWatch } from 'react-hook-form'
 
 import { TextField } from '@/src/features/auth/ui/text-field'
+import { LinkIconPicker } from './link-icon-picker'
+import { LinkIcon } from './link-icon'
 import type { ActionResult, LinkFormValues, LinkItem } from '../model/schemas'
 import { linkFormSchema } from '../model/schemas'
 
@@ -28,14 +30,17 @@ export function LinkEditorForm({
     register,
     handleSubmit,
     control,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<LinkFormValues>({
     resolver: zodResolver(linkFormSchema),
     mode: 'onTouched',
-    defaultValues: initialValues ?? { title: '', url: '' },
+    defaultValues: initialValues ?? { title: '', url: '', icon: null },
   })
 
   const titleLength = useWatch({ control, name: 'title' })?.length ?? 0
+  const url = useWatch({ control, name: 'url' }) ?? ''
+  const icon = useWatch({ control, name: 'icon', defaultValue: null })
 
   const submit = async (values: LinkFormValues) => {
     setFormNotice('')
@@ -79,6 +84,20 @@ export function LinkEditorForm({
         autoComplete="url"
         inputMode="url"
         error={errors.url?.message}
+      />
+      <div className="flex items-center gap-2 text-xs text-[#040403a6]">
+        <LinkIcon icon={icon} url={url} size="small" />
+        <span>Use an https link or a mailto email link.</span>
+      </div>
+      <LinkIconPicker
+        icon={icon}
+        url={url}
+        onSelect={(value) =>
+          setValue('icon', value, {
+            shouldDirty: true,
+            shouldValidate: true,
+          })
+        }
       />
       {formNotice ? (
         <p role="alert" className="text-sm text-[#dc0000]">

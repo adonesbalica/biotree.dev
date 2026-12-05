@@ -1,0 +1,1 @@
+ALTER TABLE "link" ADD COLUMN "icon" varchar(32);

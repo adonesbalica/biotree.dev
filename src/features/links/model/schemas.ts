@@ -1,22 +1,29 @@
 import { z } from 'zod'
 
+import { linkIconSchema } from './icons'
+
 export const linkFormSchema = z.object({
   title: z.string().trim().min(1, 'Enter a title').max(100, 'Title is too long'),
   url: z
     .string()
     .trim()
-    .url('Enter a valid URL')
     .max(2048, 'URL is too long')
     .refine(
       (value) => {
         try {
-          return new URL(value).protocol === 'https:'
+          const parsed = new URL(value)
+          return (
+            parsed.protocol === 'https:' ||
+            (parsed.protocol === 'mailto:' &&
+              /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(parsed.pathname))
+          )
         } catch {
           return false
         }
       },
-      'Use an https URL',
+      'Enter a valid https URL or email address',
     ),
+  icon: linkIconSchema,
 })
 
 export const profileFormSchema = z.object({

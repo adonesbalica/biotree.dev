@@ -29,6 +29,7 @@ export const link = pgTable(
       .references(() => user.id, { onDelete: 'cascade' }),
     title: varchar('title', { length: 100 }).notNull(),
     url: text('url').notNull(),
+    icon: varchar('icon', { length: 32 }),
     position: integer('position').notNull(),
     isActive: boolean('is_active').default(true).notNull(),
     createdAt: timestamp('created_at').defaultNow().notNull(),
