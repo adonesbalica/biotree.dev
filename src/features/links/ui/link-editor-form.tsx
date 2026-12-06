@@ -1,14 +1,15 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm, useWatch } from 'react-hook-form'
+import { useTranslations } from 'next-intl'
 
 import { TextField } from '@/src/features/auth/ui/text-field'
 import { LinkIconPicker } from './link-icon-picker'
 import { LinkIcon } from './link-icon'
 import type { ActionResult, LinkFormValues, LinkItem } from '../model/schemas'
-import { linkFormSchema } from '../model/schemas'
+import { createLinkFormSchema } from '../model/schemas'
 
 type LinkEditorFormProps = {
   initialValues?: LinkFormValues
@@ -25,6 +26,18 @@ export function LinkEditorForm({
   onSave,
   onSaved,
 }: LinkEditorFormProps) {
+  const t = useTranslations()
+  const validationT = useTranslations('validation')
+  const linkFormSchema = useMemo(
+    () =>
+      createLinkFormSchema({
+        titleRequired: validationT('titleRequired'),
+        titleTooLong: validationT('titleTooLong', { max: 100 }),
+        urlTooLong: validationT('urlTooLong'),
+        urlInvalid: validationT('urlInvalid'),
+      }),
+    [validationT],
+  )
   const [formNotice, setFormNotice] = useState('')
   const {
     register,
@@ -49,13 +62,13 @@ export function LinkEditorForm({
       const result = await onSave(values)
 
       if (!result.data) {
-        setFormNotice(result.error ?? 'We could not save this link.')
+        setFormNotice(result.error ?? t('linkForm.saveFailed'))
         return
       }
 
       onSaved(result.data)
     } catch {
-      setFormNotice('We could not save this link. Please try again.')
+      setFormNotice(t('linkForm.saveFailed'))
     }
   }
 
@@ -68,7 +81,7 @@ export function LinkEditorForm({
       <div>
         <TextField
           {...register('title')}
-          label="Title"
+          label={t('common.title')}
           type="text"
           maxLength={100}
           error={errors.title?.message}
@@ -79,7 +92,7 @@ export function LinkEditorForm({
       </div>
       <TextField
         {...register('url')}
-        label="Link URL"
+        label={t('common.linkUrl')}
         type="url"
         autoComplete="url"
         inputMode="url"
@@ -87,7 +100,7 @@ export function LinkEditorForm({
       />
       <div className="flex items-center gap-2 text-xs text-[#040403a6]">
         <LinkIcon icon={icon} url={url} size="small" />
-        <span>Use an https link or a mailto email link.</span>
+        <span>{t('linkForm.help')}</span>
       </div>
       <LinkIconPicker
         icon={icon}
@@ -110,14 +123,14 @@ export function LinkEditorForm({
           disabled={isSubmitting}
           className="min-h-11 w-full rounded-full bg-[#141414] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#343430] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141414] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
         >
-          {isSubmitting ? 'Saving…' : submitLabel}
+          {isSubmitting ? t('common.saving') : submitLabel}
         </button>
         <button
           type="button"
           onClick={onCancel}
           className="min-h-11 w-full rounded-full border border-[#04040324] bg-white px-6 text-sm font-semibold transition-colors hover:bg-[#fbfaf9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141414] sm:w-auto"
         >
-          Cancel
+          {t('common.cancel')}
         </button>
       </div>
     </form>

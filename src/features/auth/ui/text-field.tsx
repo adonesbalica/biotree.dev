@@ -1,4 +1,7 @@
+'use client'
+
 import type { InputHTMLAttributes } from 'react'
+import { useTranslations } from 'next-intl'
 
 type TextFieldProps = InputHTMLAttributes<HTMLInputElement> & {
   label: string
@@ -14,6 +17,7 @@ export function TextField({
   className,
   ...inputProps
 }: TextFieldProps) {
+  const t = useTranslations('common')
   const fieldId = id ?? inputProps.name
   const errorId = `${fieldId}-error`
 
@@ -31,7 +35,7 @@ export function TextField({
         <input
           {...inputProps}
           id={fieldId}
-          placeholder={prefix ? 'Choose a username' : ' '}
+          placeholder={prefix ? t('usernamePlaceholder') : ' '}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? errorId : undefined}
           className={`peer h-14 w-full rounded-2xl border border-[#04040324] bg-white px-4 text-base text-[#040403e5] outline-none transition focus:border-[#27ae4f] focus:ring-2 focus:ring-[#27ae4f]/10 ${prefix ? 'pt-0 placeholder:text-[#040403a6] sm:ps-[112px] sm:pt-3 sm:placeholder:text-transparent' : 'pt-3 placeholder:text-transparent'} ${className ?? ''}`}

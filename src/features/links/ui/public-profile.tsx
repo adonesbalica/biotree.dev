@@ -1,16 +1,23 @@
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 
+import { LanguageSwitcher } from '@/src/i18n/language-switcher'
 import type { PublicProfile } from '../model/schemas'
 import { LinkIcon } from './link-icon'
 import { ProfileAvatar } from './profile-avatar'
 
 export function PublicProfilePage({ profile }: { profile: PublicProfile }) {
+  const t = useTranslations('publicProfile')
+
   return (
     <main className="flex min-h-screen min-h-dvh justify-center bg-[#fbfaf9] px-4 py-10 text-[#040403e5] sm:px-5 sm:py-20">
       <section
-        aria-label={`${profile.displayName}'s links`}
+        aria-label={t('linksFor', { name: profile.displayName })}
         className="w-full max-w-[600px]"
       >
+        <div className="mb-5 flex justify-end">
+          <LanguageSwitcher />
+        </div>
         <header className="mb-9 flex flex-col items-center text-center">
           <ProfileAvatar
             image={profile.image}
@@ -53,7 +60,7 @@ export function PublicProfilePage({ profile }: { profile: PublicProfile }) {
           </ul>
         ) : (
           <p className="rounded-2xl border border-dashed border-[#04040324] bg-white/70 px-6 py-10 text-center text-sm text-[#040403a6]">
-            This page has no links yet.
+            {t('empty')}
           </p>
         )}
 
@@ -68,7 +75,7 @@ export function PublicProfilePage({ profile }: { profile: PublicProfile }) {
             >
               b
             </span>
-            Made with Biotree
+            {t('madeWith')}
           </Link>
         </footer>
       </section>

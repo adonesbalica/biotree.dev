@@ -2,46 +2,71 @@ import { z } from 'zod'
 
 import { linkIconSchema } from './icons'
 
-export const linkFormSchema = z.object({
-  title: z.string().trim().min(1, 'Enter a title').max(100, 'Title is too long'),
-  url: z
-    .string()
-    .trim()
-    .max(2048, 'URL is too long')
-    .refine(
-      (value) => {
-        try {
-          const parsed = new URL(value)
-          return (
-            parsed.protocol === 'https:' ||
-            (parsed.protocol === 'mailto:' &&
-              /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(parsed.pathname))
-          )
-        } catch {
-          return false
-        }
-      },
-      'Enter a valid https URL or email address',
-    ),
-  icon: linkIconSchema,
-})
+export type LinkValidationMessages = {
+  titleRequired: string
+  titleTooLong: string
+  urlTooLong: string
+  urlInvalid: string
+}
 
-export const profileFormSchema = z.object({
-  displayName: z
-    .string()
-    .trim()
-    .min(1, 'Enter a display name')
-    .max(80, 'Display name is too long'),
-  bio: z.string().trim().max(160, 'Bio must be 160 characters or fewer'),
-})
+export type ProfileValidationMessages = {
+  displayNameRequired: string
+  displayNameTooLong: string
+  bioTooLong: string
+}
 
-export const updateLinkSchema = linkFormSchema.extend({
-  id: z.string().uuid(),
-  isActive: z.boolean(),
-})
+export function createLinkFormSchema(messages: LinkValidationMessages) {
+  return z.object({
+    title: z
+      .string()
+      .trim()
+      .min(1, messages.titleRequired)
+      .max(100, messages.titleTooLong),
+    url: z
+      .string()
+      .trim()
+      .max(2048, messages.urlTooLong)
+      .refine(
+        value => {
+          try {
+            const parsed = new URL(value)
+            return (
+              parsed.protocol === 'https:' ||
+              (parsed.protocol === 'mailto:' &&
+                /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(parsed.pathname))
+            )
+          } catch {
+            return false
+          }
+        },
+        messages.urlInvalid,
+      ),
+    icon: linkIconSchema,
+  })
+}
 
-export type LinkFormValues = z.infer<typeof linkFormSchema>
-export type ProfileFormValues = z.infer<typeof profileFormSchema>
+export function createProfileFormSchema(messages: ProfileValidationMessages) {
+  return z.object({
+    displayName: z
+      .string()
+      .trim()
+      .min(1, messages.displayNameRequired)
+      .max(80, messages.displayNameTooLong),
+    bio: z.string().trim().max(160, messages.bioTooLong),
+  })
+}
+
+export function createUpdateLinkSchema(messages: LinkValidationMessages) {
+  return createLinkFormSchema(messages).extend({
+    id: z.string().uuid(),
+    isActive: z.boolean(),
+  })
+}
+
+export type LinkFormValues = z.infer<ReturnType<typeof createLinkFormSchema>>
+export type ProfileFormValues = z.infer<
+  ReturnType<typeof createProfileFormSchema>
+>
 
 export type LinkItem = LinkFormValues & {
   id: string

@@ -4,10 +4,12 @@ import { useCallback, useState, type ReactNode } from 'react'
 import { move } from '@dnd-kit/helpers'
 import { DragDropProvider, type DragEndEvent } from '@dnd-kit/react'
 import { isSortable, useSortable } from '@dnd-kit/react/sortable'
+import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 
 import { authClient } from '@/src/lib/auth-client'
+import { LanguageSwitcher } from '@/src/i18n/language-switcher'
 import {
   createLinkAction,
   deleteLinkAction,
@@ -100,6 +102,7 @@ export function LinksDashboard({
   initialLinks,
 }: LinksDashboardProps) {
   const router = useRouter()
+  const t = useTranslations()
   const [profile, setProfile] = useState<DashboardProfile>({
     displayName: initialProfile.displayName || userName,
     bio: initialProfile.bio,
@@ -125,7 +128,7 @@ export function LinksDashboard({
       const result = await createLinkAction(values)
 
       if (result.data) {
-        setLinks((current) => sortLinks([...current, result.data]))
+        setLinks(current => sortLinks([...current, result.data]))
       }
 
       return result
@@ -145,8 +148,8 @@ export function LinksDashboard({
       })
 
       if (result.data) {
-        setLinks((current) =>
-          current.map((existing) =>
+        setLinks(current =>
+          current.map(existing =>
             existing.id === item.id ? result.data : existing,
           ),
         )
@@ -178,7 +181,7 @@ export function LinksDashboard({
   }
 
   const toggleVisibility = async (item: LinkItem) => {
-    setPendingVisibilityIds((current) => new Set(current).add(item.id))
+    setPendingVisibilityIds(current => new Set(current).add(item.id))
     setNotice(null)
 
     try {
@@ -188,22 +191,24 @@ export function LinksDashboard({
       })
 
       if (result.data) {
-        setLinks((current) =>
-          current.map((existing) =>
+        setLinks(current =>
+          current.map(existing =>
             existing.id === item.id ? result.data : existing,
           ),
         )
         setNotice({
-          message: item.isActive ? 'Link hidden from your page.' : 'Link is live.',
+          message: item.isActive
+            ? t('dashboard.linkHidden')
+            : t('dashboard.linkLive'),
           isError: false,
         })
       } else {
         setErrorNotice(result.error)
       }
     } catch {
-      setErrorNotice('We could not update this link. Please try again.')
+      setErrorNotice(t('dashboard.visibilityFailed'))
     } finally {
-      setPendingVisibilityIds((current) => {
+      setPendingVisibilityIds(current => {
         const next = new Set(current)
         next.delete(item.id)
         return next
@@ -219,14 +224,14 @@ export function LinksDashboard({
       const result = await deleteLinkAction(id)
 
       if (result.data) {
-        setLinks((current) => current.filter((item) => item.id !== id))
+        setLinks(current => current.filter(item => item.id !== id))
         setConfirmDeleteId(null)
-        setNotice({ message: 'Link deleted.', isError: false })
+        setNotice({ message: t('dashboard.linkDeleted'), isError: false })
       } else {
         setErrorNotice(result.error)
       }
     } catch {
-      setErrorNotice('We could not delete this link. Please try again.')
+      setErrorNotice(t('dashboard.deleteFailed'))
     } finally {
       setPendingLinkId(null)
     }
@@ -259,18 +264,18 @@ export function LinksDashboard({
 
     try {
       const result = await reorderLinksAction(
-        reordered.map((current) => current.id),
+        reordered.map(current => current.id),
       )
 
       if (result.data) {
-        setNotice({ message: 'Links reordered.', isError: false })
+        setNotice({ message: t('dashboard.reordered'), isError: false })
       } else {
         setLinks(previousOrder)
         setErrorNotice(result.error)
       }
     } catch {
       setLinks(previousOrder)
-      setErrorNotice('We could not reorder your links. Please try again.')
+      setErrorNotice(t('dashboard.reorderFailed'))
     } finally {
       setIsReordering(false)
     }
@@ -283,7 +288,7 @@ export function LinksDashboard({
       const { error } = await authClient.signOut()
 
       if (error) {
-        setErrorNotice(error.message ?? 'We could not sign you out.')
+        setErrorNotice(t('dashboard.signOutFailed'))
         setIsSigningOut(false)
         return
       }
@@ -291,23 +296,25 @@ export function LinksDashboard({
       router.replace('/auth/register')
       router.refresh()
     } catch {
-      setErrorNotice('We could not sign you out. Please try again.')
+      setErrorNotice(t('dashboard.signOutFailed'))
       setIsSigningOut(false)
     }
   }
 
   const copyProfileUrl = async () => {
     try {
-      await navigator.clipboard.writeText(`${window.location.origin}/${username}`)
-      setNotice({ message: 'Profile link copied.', isError: false })
+      await navigator.clipboard.writeText(
+        `${window.location.origin}/${username}`,
+      )
+      setNotice({ message: t('dashboard.profileCopied'), isError: false })
     } catch {
-      setErrorNotice('Could not copy the profile link.')
+      setErrorNotice(t('dashboard.copyFailed'))
     }
   }
 
   const addNewLink = () => {
     if (links.length >= 50) {
-      setNotice({ message: 'You can add up to 50 links.', isError: true })
+      setNotice({ message: t('dashboard.linkLimit'), isError: true })
       return
     }
 
@@ -318,12 +325,12 @@ export function LinksDashboard({
 
   const handleSavedNewLink = () => {
     setIsCreating(false)
-    setNotice({ message: 'Link added to your page.', isError: false })
+    setNotice({ message: t('dashboard.linkAdded'), isError: false })
   }
 
   const handleSavedExistingLink = () => {
     setEditingId(null)
-    setNotice({ message: 'Link updated.', isError: false })
+    setNotice({ message: t('dashboard.linkUpdated'), isError: false })
   }
 
   const tabContent =
@@ -335,14 +342,14 @@ export function LinksDashboard({
               id="links-tab-heading"
               className="text-2xl font-extrabold tracking-[-0.03em]"
             >
-              Your links
+              {t('dashboard.linksHeading')}
             </h1>
             <p className="mt-1 text-sm text-[#040403a6]">
-              Add and arrange what you want to share.
+              {t('dashboard.linksDescription')}
             </p>
           </div>
           <span className="shrink-0 text-xs text-[#040403a6]">
-            {links.length}/50
+            {t('dashboard.linkCount', { count: links.length })}
           </span>
         </div>
 
@@ -355,13 +362,13 @@ export function LinksDashboard({
           <span aria-hidden="true" className="text-lg leading-none">
             +
           </span>
-          Add link
+          {t('dashboard.addLink')}
         </button>
 
         {isCreating ? (
           <div className="mb-4">
             <LinkEditorForm
-              submitLabel="Add link"
+              submitLabel={t('dashboard.addLink')}
               onCancel={() => setIsCreating(false)}
               onSave={saveNewLink}
               onSaved={handleSavedNewLink}
@@ -383,7 +390,7 @@ export function LinksDashboard({
                     pendingVisibilityIds.size > 0
                   }
                 >
-                  {(handleRef) => (
+                  {handleRef =>
                     editingId === item.id ? (
                       <LinkEditorForm
                         key={item.id}
@@ -392,9 +399,9 @@ export function LinksDashboard({
                           url: item.url,
                           icon: item.icon,
                         }}
-                        submitLabel="Save changes"
+                        submitLabel={t('linkForm.saveChanges')}
                         onCancel={() => setEditingId(null)}
-                        onSave={(values) => saveExistingLink(item, values)}
+                        onSave={values => saveExistingLink(item, values)}
                         onSaved={handleSavedExistingLink}
                       />
                     ) : (
@@ -423,13 +430,20 @@ export function LinksDashboard({
                               checked={item.isActive}
                               pending={pendingVisibilityIds.has(item.id)}
                               disabled={pendingLinkId !== null || isReordering}
-                              label={`${item.isActive ? 'Hide' : 'Show'} ${item.title}`}
+                              label={t(
+                                item.isActive
+                                  ? 'dashboard.hideLink'
+                                  : 'dashboard.showLink',
+                                { title: item.title },
+                              )}
                               onToggle={() => void toggleVisibility(item)}
                             />
                             <button
                               type="button"
                               ref={handleRef}
-                              aria-label={`Reorder ${item.title}`}
+                              aria-label={t('dashboard.reorder', {
+                                title: item.title,
+                              })}
                               disabled={
                                 isReordering ||
                                 pendingLinkId !== null ||
@@ -457,14 +471,14 @@ export function LinksDashboard({
                             <button
                               type="button"
                               disabled={isReordering || pendingLinkId !== null}
-                              aria-label={`Edit ${item.title}`}
+                              aria-label={`${t('dashboard.edit')} ${item.title}`}
                               onClick={() => {
                                 setEditingId(item.id)
                                 setIsCreating(false)
                               }}
                               className="min-h-11 rounded-full px-3 text-xs font-semibold text-[#040403e5] transition hover:bg-[#fbfaf9] disabled:cursor-not-allowed disabled:opacity-50"
                             >
-                              Edit
+                              {t('dashboard.edit')}
                             </button>
                             <button
                               type="button"
@@ -472,7 +486,7 @@ export function LinksDashboard({
                               onClick={() => setConfirmDeleteId(item.id)}
                               className="min-h-11 rounded-full px-3 text-xs font-semibold text-[#dc0000] transition hover:bg-[#fff3f3] disabled:cursor-not-allowed disabled:opacity-50"
                             >
-                              Delete
+                              {t('common.delete')}
                             </button>
                           </div>
                         </div>
@@ -480,7 +494,7 @@ export function LinksDashboard({
                         {confirmDeleteId === item.id ? (
                           <div className="mt-2 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#fbfaf9] p-3">
                             <p className="text-sm font-medium">
-                              Delete this link?
+                              {t('dashboard.deleteConfirmation')}
                             </p>
                             <div className="flex gap-2">
                               <button
@@ -488,7 +502,7 @@ export function LinksDashboard({
                                 onClick={() => setConfirmDeleteId(null)}
                                 className="min-h-11 rounded-full border border-[#04040324] px-4 text-xs font-semibold"
                               >
-                                Cancel
+                                {t('common.cancel')}
                               </button>
                               <button
                                 type="button"
@@ -497,15 +511,15 @@ export function LinksDashboard({
                                 className="min-h-11 rounded-full bg-[#dc0000] px-4 text-xs font-semibold text-white disabled:opacity-50"
                               >
                                 {pendingLinkId === item.id
-                                  ? 'Deleting…'
-                                  : 'Delete'}
+                                  ? t('dashboard.deleting')
+                                  : t('common.delete')}
                               </button>
                             </div>
                           </div>
                         ) : null}
                       </article>
                     )
-                  )}
+                  }
                 </SortableLinkItem>
               ))}
             </ul>
@@ -518,9 +532,9 @@ export function LinksDashboard({
             >
               ↗
             </div>
-            <h2 className="mt-4 font-bold">Add your first link</h2>
+            <h2 className="mt-4 font-bold">{t('dashboard.emptyTitle')}</h2>
             <p className="mt-1 text-sm text-[#040403a6]">
-              Your favorite places on the web, all in one place.
+              {t('dashboard.emptyDescription')}
             </p>
           </div>
         ) : null}
@@ -532,19 +546,19 @@ export function LinksDashboard({
             id="profile-tab-heading"
             className="text-2xl font-extrabold tracking-[-0.03em]"
           >
-            Profile
+              {t('dashboard.profileHeading')}
           </h1>
           <p className="mt-1 text-sm text-[#040403a6]">
-            Choose how you appear to visitors.
+              {t('dashboard.profileDescription')}
           </p>
         </div>
         <div className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-[#04040324] bg-white p-4">
           <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-wide text-[#040403a6]">
-              Your public page
+              {t('dashboard.publicPage')}
             </p>
             <p className="mt-1 truncate text-sm font-semibold">
-              biotree.link/{username}
+              biotree.dev/{username}
             </p>
           </div>
           <button
@@ -552,7 +566,7 @@ export function LinksDashboard({
             onClick={() => void copyProfileUrl()}
             className="shrink-0 rounded-full border border-[#04040324] px-4 py-2 text-xs font-semibold transition hover:bg-[#fbfaf9]"
           >
-            Copy link
+            {t('dashboard.copyLink')}
           </button>
         </div>
         <ProfileEditorForm
@@ -561,10 +575,10 @@ export function LinksDashboard({
           initialValues={profile}
           onDraftChange={setProfileDraft}
           onSave={saveProfile}
-          onSaved={(saved) => {
+          onSaved={saved => {
             setProfile(saved)
             setProfileDraft(saved)
-            setNotice({ message: 'Profile updated.', isError: false })
+            setNotice({ message: t('dashboard.profileUpdated'), isError: false })
           }}
         />
       </section>
@@ -574,24 +588,25 @@ export function LinksDashboard({
     <main className="min-h-screen min-h-dvh overflow-x-hidden bg-[#fbfaf9] pb-28 text-[#040403e5] lg:pb-0">
       <header className="sticky top-0 z-20 border-b border-[#04040314] bg-white/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-[1240px] items-center justify-between px-4 sm:h-[68px] sm:px-8">
-          <Link href="/" aria-label="Biotree dashboard">
+          <Link href="/" aria-label={t('common.biotreeHome')}>
             <BrandMark compact />
           </Link>
           <div className="flex items-center gap-3">
+            <LanguageSwitcher />
             <Link
               href={`/${username}`}
               target="_blank"
               rel="noopener noreferrer"
               className="hidden min-h-11 items-center rounded-full border border-[#04040324] px-5 text-sm font-semibold transition hover:bg-[#fbfaf9] lg:inline-flex"
             >
-              View page
+              {t('dashboard.viewPage')}
             </Link>
             <div className="relative">
               <button
                 type="button"
-                aria-label="Open account menu"
+                aria-label={t('dashboard.openAccountMenu')}
                 aria-expanded={isAccountMenuOpen}
-                onClick={() => setIsAccountMenuOpen((open) => !open)}
+                onClick={() => setIsAccountMenuOpen(open => !open)}
                 className="grid min-h-11 min-w-11 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141414] lg:hidden"
               >
                 <ProfileAvatar
@@ -612,7 +627,9 @@ export function LinksDashboard({
                   disabled={isSigningOut}
                   className="min-h-11 rounded-full px-3 text-xs font-semibold text-[#040403a6] transition hover:bg-[#fbfaf9] hover:text-[#040403e5] disabled:opacity-50"
                 >
-                  {isSigningOut ? 'Signing out…' : 'Sign out'}
+                  {isSigningOut
+                    ? t('dashboard.signingOut')
+                    : t('dashboard.signOut')}
                 </button>
               </div>
               {isAccountMenuOpen ? (
@@ -624,7 +641,7 @@ export function LinksDashboard({
                     onClick={() => setIsAccountMenuOpen(false)}
                     className="flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold hover:bg-[#fbfaf9]"
                   >
-                    View public page
+                    {t('dashboard.viewPublicPage')}
                   </Link>
                   <button
                     type="button"
@@ -632,7 +649,9 @@ export function LinksDashboard({
                     disabled={isSigningOut}
                     className="flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm font-semibold text-[#dc0000] hover:bg-[#fff3f3] disabled:opacity-50"
                   >
-                    {isSigningOut ? 'Signing out…' : 'Sign out'}
+                    {isSigningOut
+                      ? t('dashboard.signingOut')
+                      : t('dashboard.signOut')}
                   </button>
                 </div>
               ) : null}
@@ -648,7 +667,7 @@ export function LinksDashboard({
           >
             <div
               role="tablist"
-              aria-label="Dashboard sections"
+              aria-label={t('dashboard.dashboardSections')}
               className="mb-6 flex gap-2 border-b border-[#04040314]"
             >
               <button
@@ -658,7 +677,7 @@ export function LinksDashboard({
                 onClick={() => setActiveTab('links')}
                 className={`border-b-2 px-4 py-3 text-sm font-semibold transition ${activeTab === 'links' ? 'border-[#141414] text-[#141414]' : 'border-transparent text-[#040403a6] hover:text-[#040403e5]'}`}
               >
-                Links
+                {t('dashboard.linksTab')}
               </button>
               <button
                 type="button"
@@ -667,7 +686,7 @@ export function LinksDashboard({
                 onClick={() => setActiveTab('profile')}
                 className={`border-b-2 px-4 py-3 text-sm font-semibold transition ${activeTab === 'profile' ? 'border-[#141414] text-[#141414]' : 'border-transparent text-[#040403a6] hover:text-[#040403e5]'}`}
               >
-                Profile
+                {t('dashboard.profileTab')}
               </button>
             </div>
             {tabContent}
@@ -675,9 +694,9 @@ export function LinksDashboard({
 
           <div className={mobileView === 'edit' ? 'hidden lg:block' : 'block'}>
             <div className="mb-4 hidden text-center lg:block">
-              <p className="text-sm font-bold">Live preview</p>
+              <p className="text-sm font-bold">{t('dashboard.livePreview')}</p>
               <p className="mt-1 text-xs text-[#040403a6]">
-                Changes appear on your public page.
+                {t('dashboard.previewDescription')}
               </p>
             </div>
             <PhonePreview
@@ -699,7 +718,7 @@ export function LinksDashboard({
           {notice.message}
           <button
             type="button"
-            aria-label="Dismiss notification"
+            aria-label={t('common.dismissNotification')}
             onClick={() => setNotice(null)}
             className="ml-3 text-white/75 hover:text-white"
           >
@@ -709,33 +728,45 @@ export function LinksDashboard({
       ) : null}
 
       <nav
-        aria-label="Mobile dashboard navigation"
+        aria-label={t('dashboard.mobileNavigation')}
         className="fixed inset-x-0 bottom-0 z-20 border-t border-[#04040314] bg-white/95 px-3 pb-[env(safe-area-inset-bottom)] pt-1.5 backdrop-blur lg:hidden"
       >
         <div className="mx-auto grid min-h-14 max-w-[520px] grid-cols-3 gap-1">
           <button
             type="button"
-            aria-current={mobileView === 'edit' && activeTab === 'links' ? 'page' : undefined}
+            aria-current={
+              mobileView === 'edit' && activeTab === 'links'
+                ? 'page'
+                : undefined
+            }
             onClick={() => {
               setActiveTab('links')
               setMobileView('edit')
             }}
             className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl text-xs font-semibold ${mobileView === 'edit' && activeTab === 'links' ? 'text-[#141414]' : 'text-[#777770]'}`}
           >
-            <span aria-hidden="true" className="text-lg leading-none">☷</span>
-            Links
+            <span aria-hidden="true" className="text-lg leading-none">
+              ☷
+            </span>
+            {t('dashboard.linksTab')}
           </button>
           <button
             type="button"
-            aria-current={mobileView === 'edit' && activeTab === 'profile' ? 'page' : undefined}
+            aria-current={
+              mobileView === 'edit' && activeTab === 'profile'
+                ? 'page'
+                : undefined
+            }
             onClick={() => {
               setActiveTab('profile')
               setMobileView('edit')
             }}
             className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl text-xs font-semibold ${mobileView === 'edit' && activeTab === 'profile' ? 'text-[#141414]' : 'text-[#777770]'}`}
           >
-            <span aria-hidden="true" className="text-lg leading-none">◉</span>
-            Profile
+            <span aria-hidden="true" className="text-lg leading-none">
+              ◉
+            </span>
+            {t('dashboard.profileTab')}
           </button>
           <button
             type="button"
@@ -743,8 +774,10 @@ export function LinksDashboard({
             onClick={() => setMobileView('preview')}
             className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl text-xs font-semibold ${mobileView === 'preview' ? 'text-[#141414]' : 'text-[#777770]'}`}
           >
-            <span aria-hidden="true" className="text-lg leading-none">▣</span>
-            Preview
+            <span aria-hidden="true" className="text-lg leading-none">
+              ▣
+            </span>
+            {t('dashboard.mobilePreview')}
           </button>
         </div>
       </nav>

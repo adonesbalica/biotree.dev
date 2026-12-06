@@ -1,3 +1,5 @@
+import { useTranslations } from 'next-intl'
+
 import {
   linkIconOptions,
   type LinkIconKey,
@@ -16,9 +18,11 @@ export function LinkIconPicker({
   url,
   onSelect,
 }: LinkIconPickerProps) {
+  const t = useTranslations('linkForm')
+
   return (
     <fieldset>
-      <legend className="mb-2 text-sm font-semibold">Icon</legend>
+      <legend className="mb-2 text-sm font-semibold">{t('icon')}</legend>
       <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
         {linkIconOptions.map((option) => {
           const selected =
@@ -43,13 +47,17 @@ export function LinkIconPicker({
                 url={url}
                 size="small"
               />
-              <span>{option.label}</span>
+              <span>
+                {t(
+                  option.value === 'auto' ? 'auto' : String(option.value),
+                )}
+              </span>
             </button>
           )
         })}
       </div>
       <p className="mt-2 text-xs text-[#040403a6]">
-        Auto picks an icon from the URL. Select a preset to override it.
+        {t('autoHelp')}
       </p>
     </fieldset>
   )

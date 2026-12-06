@@ -1,3 +1,7 @@
+'use client'
+
+import { useTranslations } from 'next-intl'
+
 import type { LinkItem } from '../model/schemas'
 import { LinkIcon } from './link-icon'
 import { ProfileAvatar } from './profile-avatar'
@@ -17,11 +21,12 @@ export function PhonePreview({
   image,
   links,
 }: PhonePreviewProps) {
+  const t = useTranslations('preview')
   const activeLinks = links.filter((item) => item.isActive)
 
   return (
     <aside
-      aria-label="Live public page preview"
+      aria-label={t('label')}
       className="flex justify-center"
     >
       <div className="w-full max-w-[290px] rounded-[38px] border-[7px] border-[#141414] bg-white p-3 shadow-[0_20px_60px_rgba(4,4,3,0.14)]">
@@ -37,7 +42,7 @@ export function PhonePreview({
               size="small"
             />
             <p className="mt-3 max-w-full truncate text-base font-extrabold text-[#040403e5]">
-              {displayName || 'Your name'}
+              {displayName || t('yourName')}
             </p>
             <p className="mt-0.5 text-xs text-[#040403a6]">@{username}</p>
             {bio ? (
@@ -57,7 +62,7 @@ export function PhonePreview({
                   <span className="grid size-5 shrink-0 place-items-center">
                     <LinkIcon icon={item.icon} url={item.url} size="small" />
                   </span>
-                  <span className="truncate">{item.title || 'Your link'}</span>
+                  <span className="truncate">{item.title || t('yourLink')}</span>
                   <span aria-hidden="true" className="ml-auto text-[#040403a6]">
                     ↗
                   </span>
@@ -65,13 +70,13 @@ export function PhonePreview({
               ))
             ) : (
               <div className="rounded-xl border border-dashed border-[#04040324] px-3 py-6 text-center text-xs text-[#040403a6]">
-                Your links will appear here
+                {t('emptyLinks')}
               </div>
             )}
           </div>
 
           <div className="mt-auto pt-5 text-center text-[10px] font-semibold text-[#040403a6]">
-            Made with Biotree
+            {t('madeWith')}
           </div>
         </div>
       </div>

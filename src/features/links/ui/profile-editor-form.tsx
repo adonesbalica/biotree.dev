@@ -1,15 +1,16 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm, useWatch } from 'react-hook-form'
+import { useTranslations } from 'next-intl'
 
 import { TextField } from '@/src/features/auth/ui/text-field'
 import type {
   ActionResult,
   ProfileFormValues,
 } from '../model/schemas'
-import { profileFormSchema } from '../model/schemas'
+import { createProfileFormSchema } from '../model/schemas'
 import { ProfileAvatar } from './profile-avatar'
 
 type ProfileEditorFormProps = {
@@ -29,6 +30,17 @@ export function ProfileEditorForm({
   onSave,
   onSaved,
 }: ProfileEditorFormProps) {
+  const t = useTranslations()
+  const validationT = useTranslations('validation')
+  const profileFormSchema = useMemo(
+    () =>
+      createProfileFormSchema({
+        displayNameRequired: validationT('displayNameRequired'),
+        displayNameTooLong: validationT('displayNameTooLong', { max: 80 }),
+        bioTooLong: validationT('bioTooLong'),
+      }),
+    [validationT],
+  )
   const [formNotice, setFormNotice] = useState('')
   const {
     register,
@@ -63,13 +75,13 @@ export function ProfileEditorForm({
       const result = await onSave(values)
 
       if (!result.data) {
-        setFormNotice(result.error ?? 'We could not save your profile.')
+        setFormNotice(result.error ?? t('profileForm.saveFailed'))
         return
       }
 
       onSaved(result.data)
     } catch {
-      setFormNotice('We could not save your profile. Please try again.')
+      setFormNotice(t('profileForm.saveFailed'))
     }
   }
 
@@ -82,9 +94,9 @@ export function ProfileEditorForm({
           size="small"
         />
         <div>
-          <p className="text-sm font-semibold">Profile photo</p>
+          <p className="text-sm font-semibold">{t('profileForm.photo')}</p>
           <p className="mt-1 text-xs text-[#040403a6]">
-            Your Google photo is used when available.
+            {t('profileForm.googlePhoto')}
           </p>
         </div>
       </div>
@@ -92,7 +104,7 @@ export function ProfileEditorForm({
       <div className="space-y-1">
         <TextField
           {...register('displayName')}
-          label="Display name"
+          label={t('profileForm.displayName')}
           type="text"
           maxLength={80}
           error={errors.displayName?.message}
@@ -102,7 +114,7 @@ export function ProfileEditorForm({
       <div className="space-y-1">
         <div className="flex items-center justify-between">
           <label htmlFor="bio" className="text-sm font-semibold">
-            Bio
+            {t('profileForm.bio')}
           </label>
           <span className="text-xs text-[#040403a6]">{bio.length}/160</span>
         </div>
@@ -130,7 +142,7 @@ export function ProfileEditorForm({
         disabled={isSubmitting}
         className="min-h-12 w-full rounded-full bg-[#141414] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#343430] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141414] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
       >
-        {isSubmitting ? 'Saving…' : 'Save profile'}
+        {isSubmitting ? t('common.saving') : t('profileForm.save')}
       </button>
     </form>
   )

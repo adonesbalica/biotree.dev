@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+
+import { LocaleProvider } from "@/src/i18n/locale-provider";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -9,8 +12,24 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en">
-      <body>{children}</body>
+    <html lang="pt-BR">
+      <body>
+        <Suspense
+          fallback={
+            <div
+              aria-label="Carregando / Loading"
+              role="status"
+              className="grid min-h-screen min-h-dvh place-items-center"
+            >
+              <span className="grid size-10 place-items-center rounded-full bg-[#43e660] font-extrabold text-[#141414]">
+                b
+              </span>
+            </div>
+          }
+        >
+          <LocaleProvider>{children}</LocaleProvider>
+        </Suspense>
+      </body>
     </html>
   );
 }

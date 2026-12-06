@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { and, count, desc, eq } from 'drizzle-orm'
 import { headers } from 'next/headers'
 import { revalidatePath } from 'next/cache'
+import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 
 import { auth } from '@/src/lib/auth'
@@ -11,19 +12,20 @@ import { db } from '@/src/lib/db'
 import { link, profile } from '@/src/lib/db/app-schema'
 import { normalizeLinkIcon } from '../model/icons'
 import {
-  linkFormSchema,
-  profileFormSchema,
-  updateLinkSchema,
+  createLinkFormSchema,
+  createProfileFormSchema,
+  createUpdateLinkSchema,
 } from '../model/schemas'
 import type { ActionResult, LinkItem } from '../model/schemas'
 
 async function getAuthenticatedUser() {
+  const t = await getTranslations()
   const session = await auth.api.getSession({
     headers: await headers(),
   })
 
   if (!session) {
-    throw new Error('You must be signed in to manage your page.')
+    throw new Error(t('actions.authRequired'))
   }
 
   return session.user
@@ -33,18 +35,24 @@ function revalidatePublicProfiles() {
   revalidatePath('/[username]', 'page')
 }
 
-function getValidationMessage(error: z.ZodError) {
-  return error.issues[0]?.message ?? 'Check the information and try again.'
+function getValidationMessage(error: z.ZodError, fallback: string) {
+  return error.issues[0]?.message ?? fallback
 }
 
 export async function createLinkAction(
   input: unknown,
 ): Promise<ActionResult<LinkItem>> {
   const user = await getAuthenticatedUser()
-  const parsed = linkFormSchema.safeParse(input)
+  const t = await getTranslations()
+  const parsed = createLinkFormSchema({
+    titleRequired: t('validation.titleRequired'),
+    titleTooLong: t('validation.titleTooLong', { max: 100 }),
+    urlTooLong: t('validation.urlTooLong'),
+    urlInvalid: t('validation.urlInvalid'),
+  }).safeParse(input)
 
   if (!parsed.success) {
-    return { error: getValidationMessage(parsed.error) }
+    return { error: getValidationMessage(parsed.error, t('validation.invalidInput')) }
   }
 
   const [total] = await db
@@ -53,7 +61,7 @@ export async function createLinkAction(
     .where(eq(link.userId, user.id))
 
   if ((total?.value ?? 0) >= 50) {
-    return { error: 'You can add up to 50 links.' }
+    return { error: t('actions.linkLimit') }
   }
 
   const [lastLink] = await db
@@ -90,10 +98,16 @@ export async function updateLinkAction(
   input: unknown,
 ): Promise<ActionResult<LinkItem>> {
   const user = await getAuthenticatedUser()
-  const parsed = updateLinkSchema.safeParse(input)
+  const t = await getTranslations()
+  const parsed = createUpdateLinkSchema({
+    titleRequired: t('validation.titleRequired'),
+    titleTooLong: t('validation.titleTooLong', { max: 100 }),
+    urlTooLong: t('validation.urlTooLong'),
+    urlInvalid: t('validation.urlInvalid'),
+  }).safeParse(input)
 
   if (!parsed.success) {
-    return { error: getValidationMessage(parsed.error) }
+    return { error: getValidationMessage(parsed.error, t('validation.invalidInput')) }
   }
 
   const [updated] = await db
@@ -109,7 +123,7 @@ export async function updateLinkAction(
     .returning()
 
   if (!updated) {
-    return { error: 'This link could not be found.' }
+    return { error: t('actions.linkNotFound') }
   }
 
   revalidatePublicProfiles()
@@ -129,6 +143,7 @@ export async function setLinkVisibilityAction(
   input: unknown,
 ): Promise<ActionResult<LinkItem>> {
   const user = await getAuthenticatedUser()
+  const t = await getTranslations()
   const parsed = z
     .object({
       id: z.string().uuid(),
@@ -137,7 +152,7 @@ export async function setLinkVisibilityAction(
     .safeParse(input)
 
   if (!parsed.success) {
-    return { error: 'The link visibility setting is invalid.' }
+    return { error: t('actions.visibilityInvalid') }
   }
 
   const [updated] = await db
@@ -150,7 +165,7 @@ export async function setLinkVisibilityAction(
     .returning()
 
   if (!updated) {
-    return { error: 'This link could not be found.' }
+    return { error: t('actions.linkNotFound') }
   }
 
   revalidatePublicProfiles()
@@ -170,10 +185,11 @@ export async function deleteLinkAction(
   id: string,
 ): Promise<ActionResult<{ id: string }>> {
   const user = await getAuthenticatedUser()
+  const t = await getTranslations()
   const parsedId = z.string().uuid().safeParse(id)
 
   if (!parsedId.success) {
-    return { error: 'This link could not be found.' }
+    return { error: t('actions.linkNotFound') }
   }
 
   const [deleted] = await db
@@ -182,7 +198,7 @@ export async function deleteLinkAction(
     .returning({ id: link.id })
 
   if (!deleted) {
-    return { error: 'This link could not be found.' }
+    return { error: t('actions.linkNotFound') }
   }
 
   revalidatePublicProfiles()
@@ -193,10 +209,11 @@ export async function reorderLinksAction(
   ids: string[],
 ): Promise<ActionResult<{ success: true }>> {
   const user = await getAuthenticatedUser()
+  const t = await getTranslations()
   const parsed = z.array(z.string().uuid()).max(50).safeParse(ids)
 
   if (!parsed.success || new Set(parsed.data).size !== parsed.data.length) {
-    return { error: 'The link order is invalid.' }
+    return { error: t('actions.orderInvalid') }
   }
 
   const ownedLinks = await db
@@ -210,7 +227,7 @@ export async function reorderLinksAction(
     ownedLinks.length !== parsed.data.length ||
     parsed.data.some((id) => !ownedIds.has(id))
   ) {
-    return { error: 'The link order is invalid.' }
+    return { error: t('actions.orderInvalid') }
   }
 
   await db.transaction(async (tx) => {
@@ -230,10 +247,15 @@ export async function updateProfileAction(
   input: unknown,
 ): Promise<ActionResult<{ displayName: string; bio: string }>> {
   const user = await getAuthenticatedUser()
-  const parsed = profileFormSchema.safeParse(input)
+  const t = await getTranslations()
+  const parsed = createProfileFormSchema({
+    displayNameRequired: t('validation.displayNameRequired'),
+    displayNameTooLong: t('validation.displayNameTooLong', { max: 80 }),
+    bioTooLong: t('validation.bioTooLong'),
+  }).safeParse(input)
 
   if (!parsed.success) {
-    return { error: getValidationMessage(parsed.error) }
+    return { error: getValidationMessage(parsed.error, t('validation.invalidInput')) }
   }
 
   const [saved] = await db

@@ -1,15 +1,17 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
 
 import { authClient } from '@/src/lib/auth-client'
 import { getSafeRedirectPath } from '@/src/lib/auth-redirect'
+import { LanguageSwitcher } from '@/src/i18n/language-switcher'
 import {
-  registerSchema,
+  createRegisterSchema,
   type RegisterFormValues,
 } from '../model/register-schema'
 import { TextField } from './text-field'
@@ -44,6 +46,18 @@ function GoogleMark() {
 
 export default function EmailAuth() {
   const searchParams = useSearchParams()
+  const locale = useLocale()
+  const t = useTranslations('auth')
+  const commonT = useTranslations('common')
+  const validationT = useTranslations('validation')
+  const registerSchema = useMemo(
+    () =>
+      createRegisterSchema({
+        emailRequired: validationT('emailRequired'),
+        emailInvalid: validationT('emailInvalid'),
+      }),
+    [validationT],
+  )
   const redirectTo = getSafeRedirectPath(searchParams.get('redirect'))
   const [notice, setNotice] = useState<FormNotice | null>(null)
   const [isGoogleLoading, setIsGoogleLoading] = useState(false)
@@ -67,23 +81,24 @@ export default function EmailAuth() {
         email,
         callbackURL: redirectTo,
         newUserCallbackURL: redirectTo,
+        metadata: { locale },
       })
 
       if (error) {
         setNotice({
-          message: error.message ?? 'Unable to send the sign-in link.',
+          message: t('sendFailed'),
           isError: true,
         })
         return
       }
 
       setNotice({
-        message: `Check ${email} for your secure sign-in link.`,
+        message: t('checkEmail', { email }),
         isError: false,
       })
     } catch {
       setNotice({
-        message: 'We could not send your sign-in link. Please try again.',
+        message: t('sendFailed'),
         isError: true,
       })
     }
@@ -101,14 +116,13 @@ export default function EmailAuth() {
 
       if (error) {
         setNotice({
-          message:
-            error.message ?? 'Google sign-in is currently unavailable.',
+          message: t('googleFailed'),
           isError: true,
         })
       }
     } catch {
       setNotice({
-        message: 'Google sign-in is currently unavailable.',
+        message: t('googleFailed'),
         isError: true,
       })
     } finally {
@@ -123,6 +137,9 @@ export default function EmailAuth() {
 
   return (
     <main className="flex min-h-screen min-h-dvh items-center justify-center bg-[#fbfaf9] px-6 py-12 text-[#040403e5]">
+      <div className="fixed right-4 top-4 z-10">
+        <LanguageSwitcher />
+      </div>
       <section
         aria-labelledby="register-heading"
         className="w-full max-w-[480px]"
@@ -130,7 +147,7 @@ export default function EmailAuth() {
         <div className="mb-9 text-center">
           <Link
             href="/"
-            aria-label="Biotree home"
+            aria-label={commonT('biotreeHome')}
             className="mb-8 inline-flex items-center gap-2 text-xl font-extrabold tracking-tight"
           >
             <span
@@ -145,10 +162,10 @@ export default function EmailAuth() {
             id="register-heading"
             className="text-[32px] leading-tight font-extrabold tracking-[-0.03em]"
           >
-            Log in or sign up
+            {t('loginTitle')}
           </h1>
           <p className="mt-3 text-base text-[#040403a6]">
-            Enter your email to continue.
+            {t('emailIntro')}
           </p>
         </div>
 
@@ -161,7 +178,7 @@ export default function EmailAuth() {
             {...register('email', {
               onChange: () => setNotice(null),
             })}
-            label="Email"
+            label={t('emailLabel')}
             type="email"
             autoComplete="email"
             error={errors.email?.message}
@@ -171,18 +188,18 @@ export default function EmailAuth() {
             disabled={isSubmitting}
             className="mt-2 h-14 w-full rounded-full bg-[#141414] px-6 text-base font-semibold text-white transition-colors hover:bg-[#343430] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141414] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {isSubmitting ? 'Sending…' : 'Send sign-in link'}
+            {isSubmitting ? t('sending') : t('sendLink')}
           </button>
         </form>
 
         <p className="mt-4 text-center text-xs leading-relaxed text-[#040403a6]">
-          By continuing, you agree to our{' '}
+          {t('termsLead')}{' '}
           <a href="#terms" className="underline underline-offset-2">
-            Terms of Service
+            {t('terms')}
           </a>{' '}
-          and{' '}
+          {t('and')}{' '}
           <a href="#privacy" className="underline underline-offset-2">
-            Privacy Policy
+            {t('privacy')}
           </a>
           .
         </p>
@@ -192,7 +209,7 @@ export default function EmailAuth() {
           className="my-6 flex items-center gap-4 text-xs text-[#040403a6]"
         >
           <span className="h-px flex-1 bg-[#04040314]" />
-          OR
+          {t('or')}
           <span className="h-px flex-1 bg-[#04040314]" />
         </div>
 
@@ -204,18 +221,18 @@ export default function EmailAuth() {
             className="flex h-14 w-full items-center justify-center gap-3 rounded-full border border-[#04040324] bg-white px-6 text-base font-semibold transition-colors hover:bg-[#fbfaf9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141414]"
           >
             <GoogleMark />
-            {isGoogleLoading ? 'Connecting…' : 'Continue with Google'}
+            {isGoogleLoading ? t('connecting') : t('continueGoogle')}
           </button>
         </div>
 
         <p className="mt-8 text-center text-sm text-[#040403a6]">
-          Already have an account?{' '}
+          {t('alreadyAccount')}{' '}
           <button
             type="button"
             onClick={focusEmailInput}
             className="font-semibold text-[#040403e5] underline underline-offset-2"
           >
-            Log in
+            {t('logIn')}
           </button>
         </p>
 

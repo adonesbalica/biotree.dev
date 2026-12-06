@@ -1,19 +1,35 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
+import { useTranslations } from 'next-intl'
 
 import { authClient } from '@/src/lib/auth-client'
+import { LanguageSwitcher } from '@/src/i18n/language-switcher'
 import {
+  createUsernameSchema,
   type UsernameFormValues,
-  usernameSchema,
 } from '../model/username-schema'
 import { TextField } from './text-field'
 
 export default function ChooseUsername() {
   const router = useRouter()
+  const t = useTranslations('auth')
+  const commonT = useTranslations('common')
+  const validationT = useTranslations('validation')
+  const usernameSchema = useMemo(
+    () =>
+      createUsernameSchema({
+        usernameRequired: validationT('usernameRequired'),
+        usernameMin: validationT('usernameMin'),
+        usernameMax: validationT('usernameMax'),
+        usernamePattern: validationT('usernamePattern'),
+        usernameReserved: validationT('usernameReserved'),
+      }),
+    [validationT],
+  )
   const [notice, setNotice] = useState('')
   const {
     register,
@@ -34,25 +50,28 @@ export default function ChooseUsername() {
       const { error } = await authClient.updateUser({ username })
 
       if (error) {
-        setNotice(error.message ?? 'Unable to save this username.')
+        setNotice(t('usernameSaveFailed'))
         return
       }
 
       router.push('/')
     } catch {
-      setNotice('We could not save your username. Please try again.')
+      setNotice(t('usernameSaveFailed'))
     }
   }
 
   return (
     <main className="flex min-h-screen min-h-dvh items-center justify-center bg-[#fbfaf9] px-6 py-12 text-[#040403e5]">
+      <div className="fixed right-4 top-4 z-10">
+        <LanguageSwitcher />
+      </div>
       <section
         aria-labelledby="username-heading"
         className="w-full max-w-[600px]"
       >
         <div className="mb-14 text-center">
           <div
-            aria-label="Biotree"
+            aria-label={commonT('biotreeHome')}
             className="mb-7 inline-flex items-center gap-2 text-xl font-extrabold tracking-tight"
           >
             <span
@@ -67,10 +86,10 @@ export default function ChooseUsername() {
             id="username-heading"
             className="text-[32px] leading-tight font-extrabold tracking-[-0.03em] sm:text-[40px]"
           >
-            Welcome to Biotree!
+            {t('welcome')}
           </h1>
           <p className="mt-3 text-base text-[#040403a6] sm:text-lg">
-            Choose your Biotree username. You can always change it later.
+            {t('usernameIntro')}
           </p>
         </div>
 
@@ -83,8 +102,8 @@ export default function ChooseUsername() {
             {...register('username', {
               onChange: () => setNotice(''),
             })}
-            label="Username"
-            prefix="biotree.link/"
+            label={t('usernameLabel')}
+            prefix="biotree.dev/"
             type="text"
             autoComplete="username"
             autoCapitalize="none"
@@ -97,7 +116,7 @@ export default function ChooseUsername() {
             disabled={isSubmitting}
             className="h-[68px] w-full rounded-full border border-[#04040324] bg-white px-6 text-base font-semibold text-[#040403e5] transition-colors hover:bg-[#f5f4f2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141414] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {isSubmitting ? 'Checking…' : 'Continue'}
+            {isSubmitting ? t('checking') : t('continue')}
           </button>
           {notice ? (
             <p role="alert" className="text-center text-sm text-[#dc0000]">
