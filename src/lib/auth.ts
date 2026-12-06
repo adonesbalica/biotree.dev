@@ -54,8 +54,11 @@ export const auth = betterAuth({
     magicLink({
       sendMagicLink: async ({ email, url }) => {
         if (resend) {
+          // Resend's `onboarding@resend.dev` testing sender can only deliver to
+          // the Resend account owner's address. Send from the verified
+          // biotree.dev domain so any user can receive the sign-in link.
           const from =
-            process.env.EMAIL_FROM ?? 'Biotree <onboarding@resend.dev>'
+            process.env.EMAIL_FROM ?? 'Biotree <noreply@biotree.dev>'
           const safeUrl = escapeHtml(url)
           const { error } = await resend.emails.send({
             from,
