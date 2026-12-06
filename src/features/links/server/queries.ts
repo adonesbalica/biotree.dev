@@ -1,9 +1,11 @@
 import { asc, eq } from 'drizzle-orm'
+import { cacheLife, cacheTag } from 'next/cache'
 
 import { db } from '@/src/lib/db'
 import { link, profile } from '@/src/lib/db/app-schema'
 import { user } from '@/src/lib/db/auth-schema'
 
+import { getPublicProfileCacheTag } from '../model/cache-tags'
 import { normalizeLinkIcon } from '../model/icons'
 import type { LinkItem, PublicProfile } from '../model/schemas'
 
@@ -46,6 +48,11 @@ export async function getDashboardData(userId: string) {
 export async function getPublicProfile(
   username: string,
 ): Promise<PublicProfile | null> {
+  'use cache'
+  cacheLife('hours')
+  cacheTag(getPublicProfileCacheTag(username))
+
+  const normalizedUsername = username.toLowerCase()
   const [account] = await db
     .select({
       id: user.id,
@@ -57,7 +64,7 @@ export async function getPublicProfile(
     })
     .from(user)
     .leftJoin(profile, eq(profile.userId, user.id))
-    .where(eq(user.username, username.toLowerCase()))
+    .where(eq(user.username, normalizedUsername))
     .limit(1)
 
   if (!account?.username) {

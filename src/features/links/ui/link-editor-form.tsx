@@ -6,6 +6,7 @@ import { useForm, useWatch } from 'react-hook-form'
 import { useTranslations } from 'next-intl'
 
 import { TextField } from '@/src/features/auth/ui/text-field'
+import { InlineSpinner } from '@/src/components/inline-spinner'
 import { LinkIconPicker } from './link-icon-picker'
 import { LinkIcon } from './link-icon'
 import type { ActionResult, LinkFormValues, LinkItem } from '../model/schemas'
@@ -121,9 +122,17 @@ export function LinkEditorForm({
         <button
           type="submit"
           disabled={isSubmitting}
-          className="min-h-11 w-full rounded-full bg-[#141414] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#343430] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141414] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+          aria-busy={isSubmitting}
+          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[#141414] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#343430] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141414] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
         >
-          {isSubmitting ? t('common.saving') : submitLabel}
+          {isSubmitting ? (
+            <>
+              <InlineSpinner />
+              {t('common.saving')}
+            </>
+          ) : (
+            submitLabel
+          )}
         </button>
         <button
           type="button"

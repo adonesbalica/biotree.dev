@@ -9,6 +9,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 
 import { authClient } from '@/src/lib/auth-client'
+import { InlineSpinner } from '@/src/components/inline-spinner'
 import { LanguageSwitcher } from '@/src/i18n/language-switcher'
 import {
   createLinkAction,
@@ -507,11 +508,17 @@ export function LinksDashboard({
                               <button
                                 type="button"
                                 disabled={pendingLinkId === item.id}
+                                aria-busy={pendingLinkId === item.id}
                                 onClick={() => void deleteLink(item.id)}
-                                className="min-h-11 rounded-full bg-[#dc0000] px-4 text-xs font-semibold text-white disabled:opacity-50"
+                                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#dc0000] px-4 text-xs font-semibold text-white disabled:opacity-50"
                               >
                                 {pendingLinkId === item.id
-                                  ? t('dashboard.deleting')
+                                  ? (
+                                      <>
+                                        <InlineSpinner />
+                                        {t('dashboard.deleting')}
+                                      </>
+                                    )
                                   : t('common.delete')}
                               </button>
                             </div>
@@ -625,10 +632,16 @@ export function LinksDashboard({
                   type="button"
                   onClick={() => void signOut()}
                   disabled={isSigningOut}
-                  className="min-h-11 rounded-full px-3 text-xs font-semibold text-[#040403a6] transition hover:bg-[#fbfaf9] hover:text-[#040403e5] disabled:opacity-50"
+                  aria-busy={isSigningOut}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-xs font-semibold text-[#040403a6] transition hover:bg-[#fbfaf9] hover:text-[#040403e5] disabled:opacity-50"
                 >
                   {isSigningOut
-                    ? t('dashboard.signingOut')
+                    ? (
+                        <>
+                          <InlineSpinner />
+                          {t('dashboard.signingOut')}
+                        </>
+                      )
                     : t('dashboard.signOut')}
                 </button>
               </div>
@@ -647,10 +660,16 @@ export function LinksDashboard({
                     type="button"
                     onClick={() => void signOut()}
                     disabled={isSigningOut}
-                    className="flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm font-semibold text-[#dc0000] hover:bg-[#fff3f3] disabled:opacity-50"
+                    aria-busy={isSigningOut}
+                    className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-left text-sm font-semibold text-[#dc0000] hover:bg-[#fff3f3] disabled:opacity-50"
                   >
                     {isSigningOut
-                      ? t('dashboard.signingOut')
+                      ? (
+                          <>
+                            <InlineSpinner />
+                            {t('dashboard.signingOut')}
+                          </>
+                        )
                       : t('dashboard.signOut')}
                   </button>
                 </div>

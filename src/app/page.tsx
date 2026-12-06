@@ -5,18 +5,12 @@ import { redirect } from 'next/navigation'
 import { getDashboardData } from '@/src/features/links/server/queries'
 import { LinksDashboard } from '@/src/features/links/ui/links-dashboard'
 import { auth } from '@/src/lib/auth'
-import { LocaleStatus } from '@/src/i18n/locale-status'
+import { PageLoader } from '@/src/components/page-loader'
 
 export default function Home() {
   return (
     <Suspense
-      fallback={
-        <main className="flex min-h-screen min-h-dvh items-center justify-center">
-          <p role="status">
-            <LocaleStatus message="loading" />
-          </p>
-        </main>
-      }
+      fallback={<PageLoader variant="dashboard" message="loading" />}
     >
       <AuthenticatedHome />
     </Suspense>

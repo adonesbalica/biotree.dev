@@ -10,6 +10,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { authClient } from '@/src/lib/auth-client'
 import { getSafeRedirectPath } from '@/src/lib/auth-redirect'
 import { LanguageSwitcher } from '@/src/i18n/language-switcher'
+import { InlineSpinner } from '@/src/components/inline-spinner'
 import {
   createRegisterSchema,
   type RegisterFormValues,
@@ -186,9 +187,17 @@ export default function EmailAuth() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="mt-2 h-14 w-full rounded-full bg-[#141414] px-6 text-base font-semibold text-white transition-colors hover:bg-[#343430] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141414] disabled:cursor-not-allowed disabled:opacity-60"
+            aria-busy={isSubmitting}
+            className="mt-2 inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-[#141414] px-6 text-base font-semibold text-white transition-colors hover:bg-[#343430] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141414] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {isSubmitting ? t('sending') : t('sendLink')}
+            {isSubmitting ? (
+              <>
+                <InlineSpinner />
+                {t('sending')}
+              </>
+            ) : (
+              t('sendLink')
+            )}
           </button>
         </form>
 
@@ -218,10 +227,18 @@ export default function EmailAuth() {
             type="button"
             onClick={signInWithGoogle}
             disabled={isGoogleLoading || isSubmitting}
+            aria-busy={isGoogleLoading}
             className="flex h-14 w-full items-center justify-center gap-3 rounded-full border border-[#04040324] bg-white px-6 text-base font-semibold transition-colors hover:bg-[#fbfaf9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141414]"
           >
             <GoogleMark />
-            {isGoogleLoading ? t('connecting') : t('continueGoogle')}
+            {isGoogleLoading ? (
+              <>
+                <InlineSpinner />
+                {t('connecting')}
+              </>
+            ) : (
+              t('continueGoogle')
+            )}
           </button>
         </div>
 

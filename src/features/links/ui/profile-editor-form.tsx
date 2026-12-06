@@ -6,6 +6,7 @@ import { useForm, useWatch } from 'react-hook-form'
 import { useTranslations } from 'next-intl'
 
 import { TextField } from '@/src/features/auth/ui/text-field'
+import { InlineSpinner } from '@/src/components/inline-spinner'
 import type {
   ActionResult,
   ProfileFormValues,
@@ -140,9 +141,17 @@ export function ProfileEditorForm({
       <button
         type="submit"
         disabled={isSubmitting}
-        className="min-h-12 w-full rounded-full bg-[#141414] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#343430] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141414] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+        aria-busy={isSubmitting}
+        className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#141414] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#343430] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141414] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
       >
-        {isSubmitting ? t('common.saving') : t('profileForm.save')}
+        {isSubmitting ? (
+          <>
+            <InlineSpinner />
+            {t('common.saving')}
+          </>
+        ) : (
+          t('profileForm.save')
+        )}
       </button>
     </form>
   )

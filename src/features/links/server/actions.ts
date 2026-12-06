@@ -3,13 +3,14 @@
 import { randomUUID } from 'node:crypto'
 import { and, count, desc, eq } from 'drizzle-orm'
 import { headers } from 'next/headers'
-import { revalidatePath } from 'next/cache'
+import { revalidatePath, updateTag } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 
 import { auth } from '@/src/lib/auth'
 import { db } from '@/src/lib/db'
 import { link, profile } from '@/src/lib/db/app-schema'
+import { getPublicProfileCacheTag } from '../model/cache-tags'
 import { normalizeLinkIcon } from '../model/icons'
 import {
   createLinkFormSchema,
@@ -31,8 +32,15 @@ async function getAuthenticatedUser() {
   return session.user
 }
 
-function revalidatePublicProfiles() {
-  revalidatePath('/[username]', 'page')
+function revalidatePublicProfiles(username: string | null | undefined) {
+  if (!username) {
+    revalidatePath('/[username]', 'page')
+    return
+  }
+
+  revalidatePath(`/${username}`)
+  revalidatePath(`/${username}/opengraph-image`)
+  updateTag(getPublicProfileCacheTag(username))
 }
 
 function getValidationMessage(error: z.ZodError, fallback: string) {
@@ -81,7 +89,7 @@ export async function createLinkAction(
     })
     .returning()
 
-  revalidatePublicProfiles()
+  revalidatePublicProfiles(user.username)
   return {
     data: {
       id: created.id,
@@ -126,7 +134,7 @@ export async function updateLinkAction(
     return { error: t('actions.linkNotFound') }
   }
 
-  revalidatePublicProfiles()
+  revalidatePublicProfiles(user.username)
   return {
     data: {
       id: updated.id,
@@ -168,7 +176,7 @@ export async function setLinkVisibilityAction(
     return { error: t('actions.linkNotFound') }
   }
 
-  revalidatePublicProfiles()
+  revalidatePublicProfiles(user.username)
   return {
     data: {
       id: updated.id,
@@ -201,7 +209,7 @@ export async function deleteLinkAction(
     return { error: t('actions.linkNotFound') }
   }
 
-  revalidatePublicProfiles()
+  revalidatePublicProfiles(user.username)
   return { data: deleted }
 }
 
@@ -239,7 +247,7 @@ export async function reorderLinksAction(
     }
   })
 
-  revalidatePublicProfiles()
+  revalidatePublicProfiles(user.username)
   return { data: { success: true } }
 }
 
@@ -273,7 +281,7 @@ export async function updateProfileAction(
     })
     .returning()
 
-  revalidatePublicProfiles()
+  revalidatePublicProfiles(user.username)
   return {
     data: {
       displayName: saved.displayName ?? user.name,

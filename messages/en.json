@@ -56,6 +56,8 @@
     "emptyDescription": "Your favorite places on the web, all in one place.",
     "hideLink": "Hide {title}",
     "showLink": "Show {title}",
+    "live": "Live",
+    "hidden": "Hidden",
     "linkHidden": "Link hidden from your page.",
     "linkLive": "Link is live.",
     "visibilityFailed": "We could not update this link. Please try again.",
@@ -130,6 +132,15 @@
     "title": "This page doesn’t exist",
     "description": "The username may have changed, or this Biotree page hasn’t been created yet.",
     "create": "Create your Biotree"
+  },
+  "seo": {
+    "defaultDescription": "One simple page for all your favorite links, content, and social profiles.",
+    "profileTitle": "{name}'s links",
+    "profileDescription": "Discover the links and profiles shared by {name}.",
+    "profileImageAlt": "Biotree profile for {name}",
+    "linksCount": "{count} links",
+    "rootImageTitle": "Your links. Your space.",
+    "rootImageDescription": "Share everything you create from one simple page."
   },
   "validation": {
     "emailRequired": "Enter your email address",

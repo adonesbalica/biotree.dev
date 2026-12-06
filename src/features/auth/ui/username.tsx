@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl'
 
 import { authClient } from '@/src/lib/auth-client'
 import { LanguageSwitcher } from '@/src/i18n/language-switcher'
+import { InlineSpinner } from '@/src/components/inline-spinner'
 import {
   createUsernameSchema,
   type UsernameFormValues,
@@ -114,9 +115,17 @@ export default function ChooseUsername() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="h-[68px] w-full rounded-full border border-[#04040324] bg-white px-6 text-base font-semibold text-[#040403e5] transition-colors hover:bg-[#f5f4f2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141414] disabled:cursor-not-allowed disabled:opacity-60"
+            aria-busy={isSubmitting}
+            className="inline-flex h-[68px] w-full items-center justify-center gap-2 rounded-full border border-[#04040324] bg-white px-6 text-base font-semibold text-[#040403e5] transition-colors hover:bg-[#f5f4f2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141414] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {isSubmitting ? t('checking') : t('continue')}
+            {isSubmitting ? (
+              <>
+                <InlineSpinner />
+                {t('checking')}
+              </>
+            ) : (
+              t('continue')
+            )}
           </button>
           {notice ? (
             <p role="alert" className="text-center text-sm text-[#dc0000]">

@@ -1,3 +1,7 @@
+import { useTranslations } from 'next-intl'
+
+import { InlineSpinner } from '@/src/components/inline-spinner'
+
 type VisibilitySwitchProps = {
   checked: boolean
   pending: boolean
@@ -13,6 +17,8 @@ export function VisibilitySwitch({
   label,
   onToggle,
 }: VisibilitySwitchProps) {
+  const t = useTranslations()
+
   return (
     <button
       type="button"
@@ -38,8 +44,17 @@ export function VisibilitySwitch({
           }`}
         />
       </span>
-      <span className="min-w-[4.5rem] text-left">
-        {pending ? 'Saving…' : checked ? 'Live' : 'Hidden'}
+      <span className="inline-flex min-w-[4.5rem] items-center gap-1.5 text-left">
+        {pending ? (
+          <>
+            <InlineSpinner />
+            {t('common.saving')}
+          </>
+        ) : checked ? (
+          t('dashboard.live')
+        ) : (
+          t('dashboard.hidden')
+        )}
       </span>
     </button>
   )
