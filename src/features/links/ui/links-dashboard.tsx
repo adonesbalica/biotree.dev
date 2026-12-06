@@ -1,6 +1,9 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useCallback, useState, type ReactNode } from 'react'
+import { move } from '@dnd-kit/helpers'
+import { DragDropProvider, type DragEndEvent } from '@dnd-kit/react'
+import { isSortable, useSortable } from '@dnd-kit/react/sortable'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 
@@ -42,6 +45,31 @@ type LinksDashboardProps = {
 type Notice = {
   message: string
   isError: boolean
+}
+
+type SortableLinkItemProps = {
+  id: string
+  index: number
+  disabled: boolean
+  children: (handleRef: (element: Element | null) => void) => ReactNode
+}
+
+function SortableLinkItem({
+  id,
+  index,
+  disabled,
+  children,
+}: SortableLinkItemProps) {
+  const { ref, handleRef, isDragging } = useSortable({ id, index, disabled })
+
+  return (
+    <li
+      ref={ref}
+      className={isDragging ? 'relative z-10 opacity-80' : undefined}
+    >
+      {children(handleRef)}
+    </li>
+  )
 }
 
 function sortLinks(items: LinkItem[]) {
@@ -87,6 +115,7 @@ export function LinksDashboard({
   const [pendingVisibilityIds, setPendingVisibilityIds] = useState<Set<string>>(
     () => new Set(),
   )
+  const [isReordering, setIsReordering] = useState(false)
   const [isSigningOut, setIsSigningOut] = useState(false)
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false)
   const [notice, setNotice] = useState<Notice | null>(null)
@@ -203,18 +232,29 @@ export function LinksDashboard({
     }
   }
 
-  const moveLink = async (item: LinkItem, direction: -1 | 1) => {
-    const ordered = sortLinks(links)
-    const from = ordered.findIndex((current) => current.id === item.id)
-    const to = from + direction
-
-    if (to < 0 || to >= ordered.length) {
+  const handleLinkDragEnd = async (event: DragEndEvent) => {
+    if (
+      event.canceled ||
+      isReordering ||
+      pendingLinkId !== null ||
+      pendingVisibilityIds.size > 0
+    ) {
       return
     }
 
-    const reordered = [...ordered]
-    ;[reordered[from], reordered[to]] = [reordered[to], reordered[from]]
-    setPendingLinkId(item.id)
+    if (!isSortable(event.operation.source)) {
+      return
+    }
+
+    const ordered = sortLinks(links)
+    const reordered = move(ordered, event)
+    if (reordered.every((item, index) => item.id === ordered[index]?.id)) {
+      return
+    }
+
+    const previousOrder = ordered
+    setLinks(reordered.map((item, position) => ({ ...item, position })))
+    setIsReordering(true)
     setNotice(null)
 
     try {
@@ -223,14 +263,16 @@ export function LinksDashboard({
       )
 
       if (result.data) {
-        setLinks(reordered.map((current, position) => ({ ...current, position })))
+        setNotice({ message: 'Links reordered.', isError: false })
       } else {
+        setLinks(previousOrder)
         setErrorNotice(result.error)
       }
     } catch {
+      setLinks(previousOrder)
       setErrorNotice('We could not reorder your links. Please try again.')
     } finally {
-      setPendingLinkId(null)
+      setIsReordering(false)
     }
   }
 
@@ -328,122 +370,146 @@ export function LinksDashboard({
         ) : null}
 
         {links.length ? (
-          <ul className="space-y-3">
-            {sortLinks(links).map((item, index) => (
-              <li key={item.id}>
-                {editingId === item.id ? (
-                  <LinkEditorForm
-                    key={item.id}
-                    initialValues={{
-                      title: item.title,
-                      url: item.url,
-                      icon: item.icon,
-                    }}
-                    submitLabel="Save changes"
-                    onCancel={() => setEditingId(null)}
-                    onSave={(values) => saveExistingLink(item, values)}
-                    onSaved={handleSavedExistingLink}
-                  />
-                ) : (
-                  <article className="rounded-2xl border border-[#04040324] bg-white p-4">
-                    <div className="flex min-w-0 items-start gap-3">
-                      <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#fbfaf9]">
-                        <LinkIcon
-                          icon={item.icon}
-                          url={item.url}
-                          size="small"
-                        />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <h2 className="break-words text-sm font-bold text-[#040403e5]">
-                          {item.title}
-                        </h2>
-                        <p className="mt-1 line-clamp-2 break-all text-xs leading-relaxed text-[#040403a6]">
-                          {item.url}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#04040314] pt-3">
-                      <div className="flex flex-wrap items-center gap-1">
-                        <VisibilitySwitch
-                          checked={item.isActive}
-                          pending={pendingVisibilityIds.has(item.id)}
-                          disabled={pendingLinkId !== null}
-                          label={`${item.isActive ? 'Hide' : 'Show'} ${item.title}`}
-                          onToggle={() => void toggleVisibility(item)}
-                        />
-                        <button
-                          type="button"
-                          aria-label={`Move ${item.title} up`}
-                          disabled={index === 0 || pendingLinkId !== null}
-                          onClick={() => void moveLink(item, -1)}
-                          className="grid size-11 place-items-center rounded-full text-base text-[#595954] transition hover:bg-[#fbfaf9] hover:text-[#040403e5] disabled:cursor-not-allowed disabled:opacity-30"
-                        >
-                          ↑
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={`Move ${item.title} down`}
-                          disabled={
-                            index === links.length - 1 || pendingLinkId !== null
-                          }
-                          onClick={() => void moveLink(item, 1)}
-                          className="grid size-11 place-items-center rounded-full text-base text-[#595954] transition hover:bg-[#fbfaf9] hover:text-[#040403e5] disabled:cursor-not-allowed disabled:opacity-30"
-                        >
-                          ↓
-                        </button>
-                      </div>
-
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          aria-label={`Edit ${item.title}`}
-                          onClick={() => {
-                            setEditingId(item.id)
-                            setIsCreating(false)
-                          }}
-                          className="min-h-11 rounded-full px-3 text-xs font-semibold text-[#040403e5] transition hover:bg-[#fbfaf9]"
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDeleteId(item.id)}
-                          className="min-h-11 rounded-full px-3 text-xs font-semibold text-[#dc0000] transition hover:bg-[#fff3f3]"
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </div>
-
-                    {confirmDeleteId === item.id ? (
-                      <div className="mt-2 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#fbfaf9] p-3">
-                        <p className="text-sm font-medium">Delete this link?</p>
-                        <div className="flex gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDeleteId(null)}
-                            className="min-h-11 rounded-full border border-[#04040324] px-4 text-xs font-semibold"
-                          >
-                            Cancel
-                          </button>
-                          <button
-                            type="button"
-                            disabled={pendingLinkId === item.id}
-                            onClick={() => void deleteLink(item.id)}
-                            className="min-h-11 rounded-full bg-[#dc0000] px-4 text-xs font-semibold text-white disabled:opacity-50"
-                          >
-                            {pendingLinkId === item.id ? 'Deleting…' : 'Delete'}
-                          </button>
+          <DragDropProvider onDragEnd={handleLinkDragEnd}>
+            <ul className="space-y-3">
+              {sortLinks(links).map((item, index) => (
+                <SortableLinkItem
+                  key={item.id}
+                  id={item.id}
+                  index={index}
+                  disabled={
+                    isReordering ||
+                    pendingLinkId !== null ||
+                    pendingVisibilityIds.size > 0
+                  }
+                >
+                  {(handleRef) => (
+                    editingId === item.id ? (
+                      <LinkEditorForm
+                        key={item.id}
+                        initialValues={{
+                          title: item.title,
+                          url: item.url,
+                          icon: item.icon,
+                        }}
+                        submitLabel="Save changes"
+                        onCancel={() => setEditingId(null)}
+                        onSave={(values) => saveExistingLink(item, values)}
+                        onSaved={handleSavedExistingLink}
+                      />
+                    ) : (
+                      <article className="rounded-2xl border border-[#04040324] bg-white p-4">
+                        <div className="flex min-w-0 items-start gap-3">
+                          <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#fbfaf9]">
+                            <LinkIcon
+                              icon={item.icon}
+                              url={item.url}
+                              size="small"
+                            />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <h2 className="break-words text-sm font-bold text-[#040403e5]">
+                              {item.title}
+                            </h2>
+                            <p className="mt-1 line-clamp-2 break-all text-xs leading-relaxed text-[#040403a6]">
+                              {item.url}
+                            </p>
+                          </div>
                         </div>
-                      </div>
-                    ) : null}
-                  </article>
-                )}
-              </li>
-            ))}
-          </ul>
+
+                        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#04040314] pt-3">
+                          <div className="flex flex-wrap items-center gap-1">
+                            <VisibilitySwitch
+                              checked={item.isActive}
+                              pending={pendingVisibilityIds.has(item.id)}
+                              disabled={pendingLinkId !== null || isReordering}
+                              label={`${item.isActive ? 'Hide' : 'Show'} ${item.title}`}
+                              onToggle={() => void toggleVisibility(item)}
+                            />
+                            <button
+                              type="button"
+                              ref={handleRef}
+                              aria-label={`Reorder ${item.title}`}
+                              disabled={
+                                isReordering ||
+                                pendingLinkId !== null ||
+                                pendingVisibilityIds.size > 0
+                              }
+                              className="grid size-11 shrink-0 touch-none cursor-grab place-items-center rounded-full text-[#595954] transition hover:bg-[#fbfaf9] hover:text-[#040403e5] active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-30"
+                            >
+                              <svg
+                                aria-hidden="true"
+                                viewBox="0 0 16 16"
+                                className="size-4"
+                                fill="currentColor"
+                              >
+                                <circle cx="5" cy="3" r="1.25" />
+                                <circle cx="11" cy="3" r="1.25" />
+                                <circle cx="5" cy="8" r="1.25" />
+                                <circle cx="11" cy="8" r="1.25" />
+                                <circle cx="5" cy="13" r="1.25" />
+                                <circle cx="11" cy="13" r="1.25" />
+                              </svg>
+                            </button>
+                          </div>
+
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              disabled={isReordering || pendingLinkId !== null}
+                              aria-label={`Edit ${item.title}`}
+                              onClick={() => {
+                                setEditingId(item.id)
+                                setIsCreating(false)
+                              }}
+                              className="min-h-11 rounded-full px-3 text-xs font-semibold text-[#040403e5] transition hover:bg-[#fbfaf9] disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isReordering || pendingLinkId !== null}
+                              onClick={() => setConfirmDeleteId(item.id)}
+                              className="min-h-11 rounded-full px-3 text-xs font-semibold text-[#dc0000] transition hover:bg-[#fff3f3] disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </div>
+
+                        {confirmDeleteId === item.id ? (
+                          <div className="mt-2 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#fbfaf9] p-3">
+                            <p className="text-sm font-medium">
+                              Delete this link?
+                            </p>
+                            <div className="flex gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteId(null)}
+                                className="min-h-11 rounded-full border border-[#04040324] px-4 text-xs font-semibold"
+                              >
+                                Cancel
+                              </button>
+                              <button
+                                type="button"
+                                disabled={pendingLinkId === item.id}
+                                onClick={() => void deleteLink(item.id)}
+                                className="min-h-11 rounded-full bg-[#dc0000] px-4 text-xs font-semibold text-white disabled:opacity-50"
+                              >
+                                {pendingLinkId === item.id
+                                  ? 'Deleting…'
+                                  : 'Delete'}
+                              </button>
+                            </div>
+                          </div>
+                        ) : null}
+                      </article>
+                    )
+                  )}
+                </SortableLinkItem>
+              ))}
+            </ul>
+          </DragDropProvider>
         ) : !isCreating ? (
           <div className="rounded-2xl border border-dashed border-[#04040324] bg-white px-6 py-10 text-center">
             <div
