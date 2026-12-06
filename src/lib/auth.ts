@@ -31,7 +31,12 @@ function escapeHtml(value: string) {
 export const auth = betterAuth({
   appName: 'Biotree',
   secret,
-  baseURL: process.env.BETTER_AUTH_URL ?? 'http://localhost:3000',
+  baseURL: {
+    allowedHosts: [
+      process.env.BETTER_AUTH_URL ?? 'http://localhost:3000',
+      'www.biotree.dev',
+    ],
+  },
   database: drizzleAdapter(db, {
     provider: 'pg',
     schema,
@@ -78,7 +83,7 @@ export const auth = betterAuth({
     username({
       minUsernameLength: 3,
       maxUsernameLength: 30,
-      usernameValidator: (value) =>
+      usernameValidator: value =>
         /^[a-zA-Z0-9._-]+$/.test(value) && !isReservedUsername(value),
     }),
   ],
