@@ -28,7 +28,7 @@ async function AuthenticatedUsernamePage() {
   }
 
   if (session.user.username) {
-    redirect('/')
+    redirect('/dashboard')
   }
 
   return <ChooseUsername />

@@ -55,7 +55,7 @@ export default function ChooseUsername() {
         return
       }
 
-      router.push('/')
+      router.push('/dashboard')
     } catch {
       setNotice(t('usernameSaveFailed'))
     }

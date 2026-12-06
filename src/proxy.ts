@@ -22,6 +22,14 @@ export function proxy(request: NextRequest) {
   // validate the session with Better Auth before rendering sensitive data.
   const hasSessionCookie = Boolean(getSessionCookie(request))
 
+  if (pathname === '/') {
+    if (hasSessionCookie) {
+      return NextResponse.redirect(new URL('/dashboard', request.url))
+    }
+
+    return NextResponse.next()
+  }
+
   if (isPublicProfilePath(pathname)) {
     return NextResponse.next()
   }

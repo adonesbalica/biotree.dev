@@ -595,7 +595,7 @@ export function LinksDashboard({
     <main className="min-h-screen min-h-dvh overflow-x-hidden bg-[#fbfaf9] pb-28 text-[#040403e5] lg:pb-0">
       <header className="sticky top-0 z-20 border-b border-[#04040314] bg-white/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-[1240px] items-center justify-between px-4 sm:h-[68px] sm:px-8">
-          <Link href="/" aria-label={t('common.biotreeHome')}>
+          <Link href="/dashboard" aria-label={t('common.biotreeHome')}>
             <BrandMark compact />
           </Link>
           <div className="flex items-center gap-3">
