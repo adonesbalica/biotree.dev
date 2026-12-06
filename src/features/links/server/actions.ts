@@ -125,6 +125,47 @@ export async function updateLinkAction(
   }
 }
 
+export async function setLinkVisibilityAction(
+  input: unknown,
+): Promise<ActionResult<LinkItem>> {
+  const user = await getAuthenticatedUser()
+  const parsed = z
+    .object({
+      id: z.string().uuid(),
+      isActive: z.boolean(),
+    })
+    .safeParse(input)
+
+  if (!parsed.success) {
+    return { error: 'The link visibility setting is invalid.' }
+  }
+
+  const [updated] = await db
+    .update(link)
+    .set({
+      isActive: parsed.data.isActive,
+      updatedAt: new Date(),
+    })
+    .where(and(eq(link.id, parsed.data.id), eq(link.userId, user.id)))
+    .returning()
+
+  if (!updated) {
+    return { error: 'This link could not be found.' }
+  }
+
+  revalidatePublicProfiles()
+  return {
+    data: {
+      id: updated.id,
+      title: updated.title,
+      url: updated.url,
+      icon: normalizeLinkIcon(updated.icon),
+      position: updated.position,
+      isActive: updated.isActive,
+    },
+  }
+}
+
 export async function deleteLinkAction(
   id: string,
 ): Promise<ActionResult<{ id: string }>> {

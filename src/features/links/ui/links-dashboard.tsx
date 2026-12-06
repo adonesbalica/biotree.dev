@@ -9,6 +9,7 @@ import {
   createLinkAction,
   deleteLinkAction,
   reorderLinksAction,
+  setLinkVisibilityAction,
   updateLinkAction,
   updateProfileAction,
 } from '../server/actions'
@@ -23,6 +24,7 @@ import { LinkIcon } from './link-icon'
 import { PhonePreview } from './phone-preview'
 import { ProfileAvatar } from './profile-avatar'
 import { ProfileEditorForm } from './profile-editor-form'
+import { VisibilitySwitch } from './visibility-switch'
 
 type DashboardProfile = {
   displayName: string
@@ -82,6 +84,9 @@ export function LinksDashboard({
   const [editingId, setEditingId] = useState<string | null>(null)
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
   const [pendingLinkId, setPendingLinkId] = useState<string | null>(null)
+  const [pendingVisibilityIds, setPendingVisibilityIds] = useState<Set<string>>(
+    () => new Set(),
+  )
   const [isSigningOut, setIsSigningOut] = useState(false)
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false)
   const [notice, setNotice] = useState<Notice | null>(null)
@@ -144,15 +149,12 @@ export function LinksDashboard({
   }
 
   const toggleVisibility = async (item: LinkItem) => {
-    setPendingLinkId(item.id)
+    setPendingVisibilityIds((current) => new Set(current).add(item.id))
     setNotice(null)
 
     try {
-      const result = await updateLinkAction({
+      const result = await setLinkVisibilityAction({
         id: item.id,
-        title: item.title,
-        url: item.url,
-        icon: item.icon,
         isActive: !item.isActive,
       })
 
@@ -172,7 +174,11 @@ export function LinksDashboard({
     } catch {
       setErrorNotice('We could not update this link. Please try again.')
     } finally {
-      setPendingLinkId(null)
+      setPendingVisibilityIds((current) => {
+        const next = new Set(current)
+        next.delete(item.id)
+        return next
+      })
     }
   }
 
@@ -360,25 +366,13 @@ export function LinksDashboard({
 
                     <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#04040314] pt-3">
                       <div className="flex flex-wrap items-center gap-1">
-                        <button
-                          type="button"
-                          role="switch"
-                          aria-checked={item.isActive}
-                          aria-label={`${item.isActive ? 'Hide' : 'Show'} ${item.title}`}
+                        <VisibilitySwitch
+                          checked={item.isActive}
+                          pending={pendingVisibilityIds.has(item.id)}
                           disabled={pendingLinkId !== null}
-                          onClick={() => void toggleVisibility(item)}
-                          className={`inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141414] disabled:opacity-50 ${item.isActive ? 'bg-[#f0f0eb] text-[#141414]' : 'bg-white text-[#595954]'}`}
-                        >
-                          <span
-                            aria-hidden="true"
-                            className={`relative h-5 w-9 rounded-full transition-colors ${item.isActive ? 'bg-[#141414]' : 'bg-[#d6d6d0]'}`}
-                          >
-                            <span
-                              className={`absolute top-0.5 size-4 rounded-full bg-white transition-transform ${item.isActive ? 'translate-x-4' : 'translate-x-0.5'}`}
-                            />
-                          </span>
-                          {item.isActive ? 'Live' : 'Hidden'}
-                        </button>
+                          label={`${item.isActive ? 'Hide' : 'Show'} ${item.title}`}
+                          onToggle={() => void toggleVisibility(item)}
+                        />
                         <button
                           type="button"
                           aria-label={`Move ${item.title} up`}
